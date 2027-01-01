@@ -1,0 +1,83 @@
+// 아이패드 기기 음성(Web Speech API)과 짧은 효과음
+import { state } from './store.js';
+import { wait } from './util.js';
+const synth = globalThis.speechSynthesis;
+let token = 0, current = null;    // current: iOS에서 말하는 도중 객체가 사라지는 문제 방지
+
+// iPadOS에는 장난스러운 목소리도 섞여 있어서, 아는 목소리만 고르고 없으면 기기 기본값에 맡긴다.
+const PREFER = { 'ko-KR': ['yuna', '유나'], 'en-US': ['samantha', 'ava', 'allison'] };
+const norm = l => l.replace('_', '-').toLowerCase();
+export const voices = lang => (synth?.getVoices() || []).filter(v => norm(v.lang) === lang.toLowerCase());
+function voice(lang) {
+  const all = voices(lang);
+  for (const name of PREFER[lang]) {
+    const m = all.filter(v => v.name.toLowerCase().includes(name));
+    if (m.length) return m.find(v => /premium|enhanced|고품질|향상/i.test(v.name + v.voiceURI)) || m[0];
+  }
+  return null;
+}
+synth?.addEventListener?.('voiceschanged', () => {});
+synth?.getVoices();
+
+function speakOne(text, lang) {
+  if (!synth || !text) return wait(200);
+  return new Promise(done => {
+    const u = current = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = state.rate; u.pitch = 1.1;
+    const v = voice(lang); if (v) u.voice = v;
+    let waited = 0;
+    const step = 1200 + text.length * 260;
+    // 가끔 끝났다는 신호(onend)가 오지 않는 경우에도 멈추지 않게
+    const check = () => { waited += step; synth.speaking && waited < 20000 ? t = setTimeout(check, step) : fin(); };
+    let t = setTimeout(check, step);
+    const fin = () => { clearTimeout(t); done(); };
+    u.onend = u.onerror = fin;
+    synth.speak(u);
+  });
+}
+export function hush() { token++; synth?.cancel(); }
+
+/** say('안녕') / say(['잘 들어 봐', {en:'apple'}]) — 새로 말하면 앞의 말은 멈춘다. 끝까지 말하면 true */
+export async function say(segs, onSeg) {
+  const busy = synth && (synth.speaking || synth.pending);
+  hush();
+  const my = token;
+  if (busy) await wait(80);       // cancel 직후 speak가 무시되는 Safari 문제 방지
+  for (const s of [segs].flat()) {
+    if (my !== token) return false;
+    onSeg?.(s);
+    if (typeof s === 'string') await speakOne(s, 'ko-KR');
+    else await speakOne(s.en ?? s.ko, s.en ? 'en-US' : 'ko-KR');
+  }
+  if (my !== token) return false;
+  onSeg?.(null);
+  return true;
+}
+
+// ---- 효과음 (파일 없이 직접 소리를 만든다) ----
+let ac;
+/** 화면을 누른 순간에 불러야 소리가 열린다 (iPad 제약) */
+export function unlock() {
+  try {
+    ac ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+  } catch { /* 효과음 없이 진행 */ }
+}
+function tones(list, type = 'sine', vol = 0.16) {
+  if (!ac || ac.state !== 'running') return;
+  for (const [f, at, len] of list) {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  }
+}
+export const sfx = {
+  good: () => tones([[659, 0, .25], [784, .1, .25], [1047, .2, .4]]),
+  soft: () => tones([[330, 0, .22], [294, .12, .3]], 'sine', .1),
+  tap: () => tones([[700, 0, .08]], 'sine', .07),
+  eat: () => tones([[500, 0, .09], [620, .08, .1]], 'triangle', .12),
+  grow: () => tones([[523, 0, .3], [659, .15, .3], [784, .3, .3], [1047, .45, .7]]),
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });

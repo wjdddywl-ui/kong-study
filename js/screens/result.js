@@ -1,0 +1,37 @@
+import { el, wait } from '../util.js';
+import { say, sfx } from '../speech.js';
+import { stat, save, tryUnlock } from '../store.js';
+import { kong, feed, itemIcon, FORMS } from '../character.js';
+import { ICON } from './map.js';
+
+export function result(root, { sub, stage }, go) {
+  let alive = true;
+  stat(sub, stage).rounds++; save();
+  const opened = tryUnlock(sub, stage), before = kong(), f = feed();
+  root.innerHTML = `<div class="party" aria-hidden="true"></div><div class="stagebox"><div class="kongbox">${before}</div><div class="gift"></div></div>
+    <div class="meal">${'<span>⭐</span>'.repeat(Math.min(f.n, 10))}</div>
+    <div class="actions" hidden><button class="bigbtn again" aria-label="한 번 더">${ICON.again}</button><button class="bigbtn gomap ${opened ? 'glow' : ''}" aria-label="단계 지도로">${opened ? `<b>${opened}</b>` : ''}${ICON.next}</button><button class="bigbtn gohome" aria-label="홈으로">${ICON.home}</button></div>`;
+  const box = root.querySelector('.kongbox'), gift = root.querySelector('.gift'), acts = root.querySelector('.actions');
+  root.querySelector('.again').onclick = () => go('play', { sub, stage });
+  root.querySelector('.gomap').onclick = () => go('map', { sub, opened });
+  root.querySelector('.gohome').onclick = () => go('home');
+  (async () => {
+    say(['다섯 문제를 다 풀었어! 별을 냠냠 먹을게.']);
+    await wait(700);
+    for (const s of root.querySelectorAll('.meal span')) { if (!alive) return; s.classList.add('fly'); await wait(330); sfx.eat(); }
+    await wait(300);
+    if (!alive) return;
+    box.innerHTML = kong({ mood: 'happy' });
+    acts.hidden = false;
+    const talk = ['냠냠, 맛있다! 고마워!'];
+    if (f.grew || f.items.length || opened) {
+      sfx.grow(); box.classList.add('grow');
+      root.querySelector('.party').innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="left:${i * 37 % 100}%;animation-delay:${i % 7 * .12}s;background:${['#FF9DB0', '#7CC8F0', '#FFD25E', '#7DD3A8', '#B58BE0'][i % 5]}"></i>`).join('');
+    }
+    if (f.grew) talk.push(f.grew === 1 ? '와! 알에서 콩이가 태어났어!' : `와! 콩이가 쑥쑥 자라서 ${FORMS[f.grew].name}가 됐어!`);
+    for (const it of f.items) { gift.append(el(`<span>${itemIcon(it)}</span>`)); talk.push(`선물이야! ${it.name}!`); }
+    if (opened) talk.push(`${opened}단계가 열렸어!`);
+    say(talk);
+  })();
+  return () => { alive = false; };
+}
