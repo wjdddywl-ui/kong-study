@@ -1,9 +1,10 @@
 """목소리 만들기: 목록.json의 글을 소리로 만들고, 받아쓰기로 발음을 확인해 가장 좋은 것을 남긴다.
 사용: python make.py 목록.json 작업폴더 모델폴더 받아쓰기모델폴더 나누기번호 전체나누기
-이미 만든 글은 건너뛴다. 준비물: pip install sherpa-onnx numpy soundfile, ffmpeg"""
+이미 만든 글은 건너뛴다. REDO=12 를 앞에 붙이면 목록의 글을 12번씩 다시 만들어 더 또렷할 때만 바꾼다. 준비물: pip install sherpa-onnx numpy soundfile, ffmpeg"""
 import sys, json, hashlib, re, os
 import numpy as np, soundfile as sf, sherpa_onnx as so
 LIST, WORK, TTS, ASR, PART, PARTS = sys.argv[1], sys.argv[2], sys.argv[3] + '/', sys.argv[4] + '/', int(sys.argv[5]), int(sys.argv[6])
+REDO = int(os.environ.get('REDO', 0))
 VOICE, SPEED, SLOW, STEPS = 1, 0.82, 0.72, 8      # SLOW: 글자·낱말 하나는 더 천천히
 
 # 자음 이름은 소리 나는 대로 적어 준다 (키읔을 → 키으글)
@@ -55,6 +56,7 @@ def hear(x, sr, l):
     s = ears[l].create_stream(); pad = np.zeros(8000, np.float32); y = np.interp(np.arange(0, len(x), sr / 16000), np.arange(len(x)), x).astype(np.float32)
     s.accept_waveform(16000, np.concatenate([pad, y, pad])); ears[l].decode_stream(s); return s.result.text
 def trim(x, sr):
+    if len(x) < sr // 10 or np.abs(x).max() < .01: return None      # 소리 없이 나온 결과
     n = sr // 100; e = np.sqrt(np.convolve(x ** 2, np.ones(n) / n, 'same')); on = np.where(e > max(e.max() * .025, 1e-4))[0]
     x = x[max(0, on[0] - sr * 35 // 1000): on[-1] + sr * 70 // 1000].copy(); k = sr // 100
     x[:k] *= np.linspace(0, 1, k); x[-k * 2:] *= np.linspace(1, 0, k * 2)
@@ -65,14 +67,21 @@ def make(key):
     want = phon(say); best = None; tries = [say, say, say.rstrip('.') + '!', say.rstrip('.,'), say]
     if text in SPELL and lang == 'en': tries += [SPELL[text]] * 3
     if text in LET: tries += [text + '.', say, say]
-    for i, t in enumerate(tries if len(text) < 12 else tries[:3]):
-        g = so.GenerationConfig(); g.sid, g.speed, g.num_steps, g.extra = VOICE, SLOW if len(text) < 5 else SPEED, STEPS + i % 4, {'lang': lang}
-        a = tts.generate(t, g); x = trim(np.array(a.samples, np.float32), a.sample_rate); h = hear(x, a.sample_rate, lang); h = NAMES.get(h.strip().lower(), h) if len(text) == 1 else h; d = dist(want, phon(h))
+    if REDO: b = say.rstrip('.,!'); tries = ([b + '.', b + '!', b, text + '.', b + ',', b + '~'] * 9)[:REDO]
+    for i, t in enumerate(tries if REDO or len(text) < 12 else tries[:3]):
+        g = so.GenerationConfig(); g.sid, g.speed, g.num_steps, g.extra = VOICE, (SLOW if len(text) < 5 else SPEED) * (1, 1.12, .9)[i // 6 % 3 if REDO else 0], STEPS + i % 4, {'lang': lang}
+        a = tts.generate(t, g); x = trim(np.array(a.samples, np.float32), a.sample_rate)
+        if x is None: continue
+        h = hear(x, a.sample_rate, lang); h = NAMES.get(h.strip().lower(), h) if len(text) == 1 else h; d = dist(want, phon(h))
         if best is None or d < best[0]: best = (d, h, x, a.sample_rate)
         if d <= (.1 if len(text) > 4 else 0): break
     return best
 os.makedirs(WORK, exist_ok=True)
 for n, (key, _) in enumerate(json.load(open(LIST))):
     f = f'{WORK}/{hashlib.sha1(key.encode()).hexdigest()[:16]}'
-    if n % PARTS != PART or os.path.exists(f + '.json'): continue
-    d, h, x, sr = make(key); sf.write(f + '.wav', x, sr); json.dump([key, round(d, 3), h, round(len(x) / sr, 2)], open(f + '.json', 'w'), ensure_ascii=False)
+    if n % PARTS != PART or (os.path.exists(f + '.json') and not REDO): continue
+    got = make(key)
+    if got is None: print('실패', key, flush=True); continue
+    d, h, x, sr = got
+    if REDO and os.path.exists(f + '.json') and json.load(open(f + '.json'))[1] <= d: continue
+    sf.write(f + '.wav', x, sr); json.dump([key, round(d, 3), h, round(len(x) / sr, 2)], open(f + '.json', 'w'), ensure_ascii=False)

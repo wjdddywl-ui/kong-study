@@ -5,7 +5,7 @@ LIST, WORK, OUT = sys.argv[1:4]; MAX = 2_500_000
 items = json.load(open(LIST)); name = lambda k: f'{WORK}/{hashlib.sha1(k.encode()).hexdigest()[:16]}'
 def enc(it):
     f = name(it[0])
-    if not os.path.exists(f + '.mp3'): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f + '.wav', '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '40k', '-write_xing', '0', '-id3v2_version', '0', f + '.mp3'], check=True)
+    if not os.path.exists(f + '.mp3') or os.path.getmtime(f + '.mp3') < os.path.getmtime(f + '.wav'): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f + '.wav', '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '40k', '-write_xing', '0', '-id3v2_version', '0', f + '.mp3'], check=True)
     return open(f + '.mp3', 'rb').read()
 with ThreadPoolExecutor(4) as ex: data = list(ex.map(enc, items))
 os.makedirs(OUT, exist_ok=True)
