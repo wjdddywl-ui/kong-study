@@ -188,3 +188,31 @@ th, td { text-align: left; padding: 8px; border-top: 1px solid #EEE7E0; } th { w
   .huge { font-size: 110px; } .q { gap: 2vh; } footer { min-height: 92px; } .nextbtn { height: 84px; }
 }
 @media (prefers-reduced-motion: reduce) { .sway, .eye, .playbtn, .party { animation: none !important; } .party { display: none; } }
+
+/* 아이폰 세로 (부모가 확인할 때). 아이패드에는 적용되지 않는다 */
+@media (orientation: portrait) and (max-width: 500px) {
+  .screen { padding-left: 12px; padding-right: 12px; }
+  header { grid-template-columns: 54px minmax(0, 1fr) 54px; gap: 6px; }
+  .round { width: 54px; height: 54px; } .round svg { width: 32px; }
+  .steps { gap: 5px; font-size: 32px; } .map h2 { font-size: 34px; }
+  .subjects { gap: 10px; } .subject { height: 130px; border-radius: 28px; } .subject .face { font-size: 42px; white-space: nowrap; } .subject small { font-size: 20px; padding: 3px 14px; }
+  .path em { width: 42px; height: 42px; font-size: 24px; line-height: 42px; } .here { width: 70px; right: -24px; } .dots { font-size: 20px; }
+  .q { gap: 2vh; } .choices { gap: 10px; } .choice { border-radius: 24px; min-width: 0; height: 130px !important; }
+  .choice .jamo { font-size: 64px; } .choice .num { font-size: 46px; } .choice .emo { font-size: 62px; } .choice .scene .emo { font-size: 42px; } .n3 .scene:has(.emo:nth-child(3)) .emo { font-size: 30px; }
+  .choice .ko:not(.jamo), .choice .en:not(.jamo) { font-size: 30px; } .n3 .choice .long { font-size: 19px; } .choice .phrase { font-size: 19px; padding: 0 4px; } .choice .time { font-size: 24px; } .n3 .choice .time { white-space: normal; }
+  .swatch { width: 80px; height: 80px; } .clock { max-width: 96%; }
+  .huge { font-size: 92px; } .bigword { font-size: 76px; } .sentence { font-size: 32px; } .q.t-tiles .huge { font-size: 72px; }
+  .slots { gap: 8px; font-size: 44px; } .slots span { min-width: 66px; height: 66px; border-radius: 16px; } .made { font-size: 62px; margin-left: 6px; }
+  .tiles { gap: 10px; } .tile { min-width: 74px; height: 74px; border-radius: 18px; font-size: 42px; }
+  .side { font-size: 56px; left: 0; } .tracebox { margin-top: 60px; }
+  .eq { font-size: 48px; } .row { gap: 8px; } .things { font-size: 30px; max-width: 170px; gap: 2px; } .eq i, .op { font-size: 36px; }
+  .show { width: 100%; }
+  .board { width: 100%; gap: 2px; font-size: 17px; } .board b { border-width: 1px; border-radius: 6px; } .board .blank { border-width: 2px !important; }
+  .seq { font-size: 30px; gap: 3px; } .seq > b { border-radius: 10px; padding: .1em .2em; } .pattern .emo { font-size: 32px; }
+  .frames { height: auto; width: 100%; max-width: 360px; } .blocks { height: 92px; } .coin { width: 62px; }
+  footer { min-height: 76px; } .note { font-size: 16px; } .nextbtn { width: 124px; height: 68px; } .nextbtn svg { width: 46px; }
+  .bigbtn { width: 104px; height: 88px; border-radius: 28px; font-size: 42px; } .bigbtn svg { width: 48px; } .actions { gap: 14px; } .speakrow .bigbtn { width: 140px; }
+  .gift { left: auto; right: -10px; top: 0; } .gift span { width: 84px; height: 84px; }
+  .mini { width: 42px; flex: none; } .growbar { gap: 4px; } .bar { height: 34px; } .bar b { font-size: 19px; } .closet { gap: 8px; } .item { height: 72px; border-radius: 18px; font-size: 32px; } .item svg { height: 58px; }
+  .sum { font-size: 38px; } .pad { grid-template-columns: repeat(3, 88px); } .panel { font-size: 15px; } .panel section { padding: 14px 12px; } th, td { padding: 6px 4px; } .speed { flex-wrap: wrap; }
+}
