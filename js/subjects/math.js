@@ -1,4 +1,4 @@
-// 수학 6단계 문제
+// 수학 6단계 문제. 말 속의 | 는 소리 파일을 나누는 마디(js/voice.js)
 import { pick, rnd, between, sample, shuffle, range, emo, options, josa, sino, HOURS } from '../util.js';
 import { draw } from '../store.js';
 import { num, eq, things, frames, blocks, bond, clock, coin, shape, board } from '../visuals.js';
@@ -17,12 +17,12 @@ const ITEMS = ['🍎', '🍓', '🌸', '🐤', '🍪', '⭐', '🎈', '🐟'];
 // ---- 틀렸을 때 설명 ----
 const COUNT = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 const ncard = n => `${blocks(n)}${num(n)}`;
-const tens = n => { const t = Math.floor(n / 10), o = n % 10; return n === 100 ? '십 묶음이 열 개면 백.' : t ? `십 묶음이 ${COUNT[t]}${o ? `, 낱개가 ${COUNT[o]}` : ''}. 그래서 ${sino(n)}.` : `낱개가 ${COUNT[o]}. 그래서 ${sino(n)}.`; };
+const tens = n => { const t = Math.floor(n / 10), o = n % 10; return n === 100 ? '십 묶음이 열 개면 백.' : t ? `십 묶음이 ${COUNT[t]}${o ? `,|낱개가 ${COUNT[o]}` : ''}.|그래서|${sino(n)}.` : `낱개가 ${COUNT[o]}.|그래서|${sino(n)}.`; };
 function calcWhy(a, op, b, r) {
   const both = html => html + eq(a, op === '+' ? '+' : '−', b, '=', r);
   if (Math.max(a, r) <= 10) {
     const e = '🔵';
-    if (op === '+') return { html: both(`<span class="row">${things(e, a)}${things('🔴', b)}</span>`), say: ['모두 세어 보자.', range(1, r).map(x => COUNT[x]).join(', ') + '.', `모두 ${josa(sino(r), '이야/야')}.`] };
+    if (op === '+') return { html: both(`<span class="row">${things(e, a)}${things('🔴', b)}</span>`), say: ['모두 세어 보자.', range(1, r).map(x => COUNT[x]).join(', ') + '.', `모두|${josa(sino(r), '이야/야')}.`] };
     return { html: both(things(e, a, b)), say: [`${COUNT[a]}에서 ${COUNT[b]}만큼 지웠어.`, r ? '남은 것만 세어 보자.' : '하나도 안 남았어.', r ? range(1, r).map(x => COUNT[x]).join(', ') + '.' : '영이야.'] };
   }
   if (a < 20 && b < 10 && Math.max(a, r) <= 20 && (op === '+' ? r > 10 && a < 10 : a > 10 && r < 10)) {
@@ -32,21 +32,21 @@ function calcWhy(a, op, b, r) {
   }
   const T = Math.floor(b / 10) * 10, o = b % 10, mid = op === '+' ? a + T : a - T, w = op === '+' ? '더하면' : '빼면';
   return { html: both(`<span class="row">${blocks(a)}<i class="op">${op === '+' ? '+' : '−'}</i>${blocks(b, '#7CC8F0')}</span>`),
-    say: [T ? `먼저 십 묶음부터. ${sino(a)}에서 ${josa(sino(T), '을/를')} ${w}, ${sino(mid)}.`.replace('에서', op === '+' ? '에' : '에서') : '낱개만 보면 돼.', o ? `그다음 낱개 ${josa(sino(o), '을/를')} ${w}, ${sino(r)}.` : `답은 ${josa(sino(r), '이야/야')}.`] };
+    say: [T ? `먼저 십 묶음부터.|${sino(a)}${op === '+' ? '에' : '에서'}|${josa(sino(T), '을/를')} ${w},|${sino(mid)}.` : '낱개만 보면 돼.', o ? `그다음 낱개|${josa(sino(o), '을/를')} ${w},|${sino(r)}.` : `답은 ${josa(sino(r), '이야/야')}.`] };
 }
-const nwhy = (right, say) => x => ({ mine: { html: ncard(+x.id), say: [`이건 ${josa(sino(+x.id), '이야/야')}.`] }, right: { html: right, say } });
+const nwhy = (right, say) => x => ({ mine: { html: ncard(+x.id), say: [`이건|${josa(sino(+x.id), '이야/야')}.`] }, right: { html: right, say } });
 
 // ---- 1단계: 100까지 수 ----
 function hearNum() {
   const n = draw('m1', range(1, 100));
-  return { key: 'n' + n, say: [`${josa(sino(n), '을/를')} 찾아보세요.`, sino(n)], note: '듣고 수를 골라요',
-    ...options(N(n), near(n, 3, 1, 100, [flip(n), n + 10, n - 10])), why: nwhy(ncard(n), [`${josa(sino(n), '은/는')} 이렇게 생겼어.`, tens(n)]), after: [`${sino(n)}!`] };
+  return { key: 'n' + n, say: [`${josa(sino(n), '을/를')}|찾아보세요.`, sino(n)], note: '듣고 수를 골라요',
+    ...options(N(n), near(n, 3, 1, 100, [flip(n), n + 10, n - 10])), why: nwhy(ncard(n), [`${josa(sino(n), '은/는')}|이렇게 생겼어.`, tens(n)]), after: [`${sino(n)}!`] };
 }
 function boardQ() {
   const n = draw('m1b', range(1, 100)), row = Math.floor((n - 1) / 10), first = Math.min(Math.max(0, row - rnd(3)), 7);
   return { key: 'b' + n, say: ['숫자판의 빈칸에는 어떤 수가 들어갈까요?'], note: '빈칸에 들어갈 수를 골라요', show: board(first * 10 + 1, 3, n),
     ...options(N(n), near(n, 2, 1, 100, [n + 10, n - 10, flip(n)])),
-    why: nwhy(`<span class="seq">${[n - 1, n, n + 1].filter(x => x > 0 && x <= 100).map(x => `<b ${x === n ? 'class="blank"' : ''}>${x}</b>`).join('')}</span>`, n > 1 ? ['차례대로 세어 보자.', `${sino(n - 1)} 다음에는, ${sino(n)}.`] : ['맨 처음 수는 일이야.']), after: [`${sino(n)}!`] };
+    why: nwhy(`<span class="seq">${[n - 1, n, n + 1].filter(x => x > 0 && x <= 100).map(x => `<b ${x === n ? 'class="blank"' : ''}>${x}</b>`).join('')}</span>`, n > 1 ? ['차례대로 세어 보자.', `${sino(n - 1)} 다음에는,|${sino(n)}.`] : ['맨 처음 수는 일이야.']), after: [`${sino(n)}!`] };
 }
 function skipQ() {
   const off = rnd(3) ? 0 : between(1, 9), from = off ? between(0, 5) * 10 + off : between(1, 6) * 10;
@@ -54,15 +54,15 @@ function skipQ() {
   return { key: 's' + from + at, say: ['열씩 뛰어 세어 보세요.', ...seq.slice(0, at).map(x => sino(x) + ','), '빈칸은 어떤 수일까요?'], note: '10씩 뛰어 세기',
     show: `<span class="seq">${seq.map((x, i) => i === at ? '<b class="blank">?</b>' : `<b>${x}</b>`).join('<i>→</i>')}</span>`,
     ...options(N(a), near(a, 2, 1, 110, [a + 1, a - 1, a + 20].filter(x => !seq.includes(x)))),
-    why: nwhy(`<span class="seq"><b>${a - 10}</b><i>+10</i><b class="blank">${a}</b></span>`, [`${sino(a - 10)}에서 십만큼 더 가면, ${sino(a)}.`, '뒤의 수는 그대로고, 앞의 수만 하나 커져.']), after: [seq.map(sino).join(', ') + '!'] };
+    why: nwhy(`<span class="seq"><b>${a - 10}</b><i>+10</i><b class="blank">${a}</b></span>`, [`${sino(a - 10)}에서|십만큼 더 가면,|${sino(a)}.`, '뒤의 수는 그대로고, 앞의 수만 하나 커져.']), after: [seq.map(sino).join(',|') + '!'] };
 }
 
 // ---- 더하기·빼기 공통 ----
-const sayOp = (a, op, b) => `${sino(a)} ${op === '+' ? '더하기' : '빼기'} ${josa(sino(b), '은/는')} 얼마일까요?`;
+const sayOp = (a, op, b) => `${sino(a)} ${op === '+' ? '더하기' : '빼기'}|${josa(sino(b), '은/는')}|얼마일까요?`;
 function calc(prefix, a, op, b, art, prefer = [], max = 100) {
   const r = op === '+' ? a + b : a - b;
   return { key: prefix + a + op + b, say: [sayOp(a, op, b)], note: op === '+' ? '더하기' : '빼기', show: (art || '') + eq(a, op === '+' ? '+' : '−', b, '=', '?'),
-    ...options(N(r), near(r, 2, 0, max, prefer)), why: () => ({ right: calcWhy(a, op, b, r) }), after: [`${sino(a)} ${op === '+' ? '더하기' : '빼기'} ${josa(sino(b), '은/는')} ${sino(r)}!`] };
+    ...options(N(r), near(r, 2, 0, max, prefer)), why: () => ({ right: calcWhy(a, op, b, r) }), after: [`${sino(a)} ${op === '+' ? '더하기' : '빼기'}|${josa(sino(b), '은/는')}|${sino(r)}!`] };
 }
 // ---- 2단계 ----
 function small(i, part) {
@@ -77,7 +77,7 @@ function compareQ() {
   const big = rnd(2), a = big ? Math.max(...set) : Math.min(...set);
   return { key: 'c' + set + big, say: [big ? '가장 큰 수를 골라 보세요.' : '가장 작은 수를 골라 보세요.', ...set.map(sino)], note: big ? '가장 큰 수' : '가장 작은 수',
     ...options(N(a), set.filter(x => x !== a).map(N)),
-    why: x => ({ mine: { html: ncard(+x.id), say: [tens(+x.id)] }, right: { html: ncard(a), say: [tens(a), `십 묶음이 ${big ? '많을수록 큰' : '적을수록 작은'} 수야. 그래서 ${josa(sino(a), '이/가')} 가장 ${big ? '커' : '작아'}.`] } }), after: [`${sino(a)}!`] };
+    why: x => ({ mine: { html: ncard(+x.id), say: [tens(+x.id)] }, right: { html: ncard(a), say: [tens(a), `십 묶음이 ${big ? '많을수록 큰' : '적을수록 작은'} 수야.|그래서|${josa(sino(a), '이/가')}|가장 ${big ? '커' : '작아'}.`] } }), after: [`${sino(a)}!`] };
 }
 function bondQ() {
   const w = between(3, 10), a = between(1, w - 1), b = w - a, join = rnd(2);
@@ -149,7 +149,7 @@ function coinQ() {
   const won = n => ({ id: String(n), html: `<span class="time">${n}원</span>` });
   return { key: 'w' + list, say: ['동전을 세어 보세요. 모두 얼마일까요?'], note: '모두 얼마일까요?', show: `<span class="coins">${list.map(coin).join('')}</span>`,
     ...options(won(sum), sample([sum + 10, sum - 10, sum + 20], 2).map(won)),
-    why: () => { let s = 0; return { right: { html: `<span class="coins">${list.map(v => `<span>${coin(v)}<small>${s += v}</small></span>`).join('')}</span>`, say: ['큰 동전부터 이어서 세어 보자.', (s = 0, list.map(v => sino(s += v)).join(', ')) + '.', `모두 ${sino(sum)} 원이야.`] } }; }, after: [`${sino(sum)} 원!`] };
+    why: () => { let s = 0; return { right: { html: `<span class="coins">${list.map(v => `<span>${coin(v)}<small>${s += v}</small></span>`).join('')}</span>`, say: ['큰 동전부터 이어서 세어 보자.', (s = 0, list.map(v => sino(s += v)).join(',|')) + '.', `모두|${sino(sum)} 원이야.`] } }; }, after: [`${sino(sum)} 원!`] };
 }
 
 export const math = {

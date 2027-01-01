@@ -1,6 +1,7 @@
 // 시작점: 화면 전환과 iPad 터치 설정
 import { unlock, hush, sfx } from './speech.js';
 import { wait } from './util.js';
+import { prepare } from './voice.js';
 import { home, splash } from './screens/home.js';
 import { map } from './screens/map.js';
 import { play } from './screens/play.js';
@@ -33,6 +34,8 @@ document.addEventListener('click', e => { if (e.target.closest('button:not(.choi
 for (const t of ['contextmenu', 'gesturestart', 'dragstart']) document.addEventListener(t, e => e.preventDefault());
 
 go('splash');
+prepare();
+addEventListener('online', prepare);
 if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker, had = !!sw.controller;
   // 새 버전이 준비되면, 아직 시작 버튼을 누르기 전일 때만 새로 연다

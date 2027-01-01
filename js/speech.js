@@ -1,6 +1,7 @@
-// 아이패드 기기 음성(Web Speech API)과 짧은 효과음
+// 말하기: 미리 만든 소리 파일(voice.js)을 틀고, 파일이 없을 때만 기기 음성(Web Speech API)을 쓴다. 짧은 효과음도 여기 있다
 import { state } from './store.js';
 import { wait } from './util.js';
+import { clipsFor } from './voice.js';
 const synth = globalThis.speechSynthesis;
 let token = 0, current = null;    // current: iOS에서 말하는 도중 객체가 사라지는 문제 방지
 
@@ -9,7 +10,7 @@ const PREFER = { 'ko-KR': ['yuna', '유나'], 'en-US': ['samantha', 'ava', 'alli
 const norm = l => l.replace('_', '-').toLowerCase();
 export const voices = lang => (synth?.getVoices() || []).filter(v => norm(v.lang) === lang.toLowerCase());
 function voice(lang) {
-  const all = voices(lang), mine = all.find(v => v.voiceURI === state.voice[lang]);
+  const all = voices(lang), mine = all.find(v => 'dev:' + v.voiceURI === state.voice[lang]);
   if (mine) return mine;            // 부모 메뉴에서 고른 목소리
   for (const name of PREFER[lang]) {
     const m = all.filter(v => v.name.toLowerCase().includes(name));
@@ -19,7 +20,60 @@ function voice(lang) {
 }
 synth?.getVoices();
 
-function speakOne(text, lang) {
+// ---- 미리 만든 소리 파일 틀기 ----
+let playing = null;                  // 지금 나는 소리를 멈추는 함수
+const BASE_RATE = 0.85;              // 이 속도일 때 파일을 그대로 튼다
+/** 높이는 그대로 두고 빠르기만 바꾼다 (WSOLA) */
+export function stretch(x, sr, speed) {
+  const win = Math.round(sr * .04), hop = win >> 1, seek = Math.round(sr * .01), out = new Float32Array(Math.ceil(x.length / speed) + win);
+  let prev = 0, o = 0;
+  for (let n = 0; ; n++) {
+    let at = Math.round(n * hop * speed);
+    if (at + win + seek >= x.length) break;
+    if (n) {                         // 앞 조각과 가장 잘 이어지는 자리 찾기
+      let best = -Infinity, pos = at; const want = prev + hop;
+      for (let d = -seek; d <= seek; d += 2) {
+        if (at + d < 0 || want + hop >= x.length) continue;
+        let c = 0; for (let i = 0; i < hop; i += 4) c += x[at + d + i] * x[want + i];
+        if (c > best) { best = c; pos = at + d; }
+      }
+      at = pos;
+    }
+    for (let i = 0; i < win; i++) out[o + i] += x[at + i] * (n || i >= hop ? .5 - .5 * Math.cos(2 * Math.PI * i / win) : 1);
+    prev = at; o += hop;
+  }
+  return out.subarray(0, o + hop);
+}
+async function playOne(text, lang, my) {
+  if (!ac || (state.voice[lang] || '').startsWith('dev:')) return false;
+  const clips = await clipsFor(text, lang, ac);
+  if (!clips) return false;
+  if (my !== token) return true;
+  if (ac.state !== 'running') { await Promise.race([ac.resume().catch(() => {}), wait(600)]); if (ac.state !== 'running') return false; }
+  const speed = state.rate / BASE_RATE;
+  for (const [i, raw] of clips.entries()) {
+    if (my !== token) return true;
+    let buf = raw;
+    if (Math.abs(speed - 1) > .03) { const y = stretch(raw.getChannelData(0), raw.sampleRate, speed); if (y.length > 100) { buf = ac.createBuffer(1, y.length, raw.sampleRate); buf.getChannelData(0).set(y); } }
+    await new Promise(done => {
+      const s = ac.createBufferSource(); s.buffer = buf; s.connect(ac.destination);
+      const end = () => { clearTimeout(t); if (playing === stop) playing = null; done(); };
+      const stop = () => { try { s.stop(); } catch { /* 이미 끝남 */ } end(); };
+      const t = setTimeout(end, buf.duration * 1000 + 700);    // 끝났다는 신호가 없어도 멈추지 않게
+      s.onended = end; playing = stop; s.start();
+    });
+    if (i < clips.length - 1) await wait(30);
+  }
+  return true;
+}
+
+async function speakOne(text, lang, my) {
+  if (!text) return wait(200);
+  if (await playOne(text, lang, my).catch(() => false)) return;
+  if (my !== token) return;
+  return deviceSpeak(text.replaceAll('|', ' '), lang);
+}
+function deviceSpeak(text, lang) {
   if (!synth || !text) return wait(200);
   // 대문자 한 글자는 'Capital A'라고 읽어서 소문자로 바꿔 읽힌다
   if (/^[A-Z]$/.test(text)) text = text.toLowerCase();
@@ -37,7 +91,7 @@ function speakOne(text, lang) {
     synth.speak(u);
   });
 }
-export function hush() { token++; synth?.cancel(); }
+export function hush() { token++; playing?.(); synth?.cancel(); }
 
 /** say('안녕') / say(['잘 들어 봐', {en:'apple'}]) — 새로 말하면 앞의 말은 멈춘다. 끝까지 말하면 true.
  *  lead: 말하기 전에 쉬는 시간(화면이 바뀐 것을 먼저 보게) */
@@ -53,8 +107,8 @@ export async function say(segs, onSeg, { lead = 0 } = {}) {
     first = false;
     if (my !== token) return false;
     onSeg?.(s);
-    if (typeof s === 'string') await speakOne(s, 'ko-KR');
-    else await speakOne(s.en ?? s.ko, s.en ? 'en-US' : 'ko-KR');
+    if (typeof s === 'string') await speakOne(s, 'ko-KR', my);
+    else await speakOne(s.en ?? s.ko, s.en ? 'en-US' : 'ko-KR', my);
   }
   if (my !== token) return false;
   onSeg?.(null);
@@ -68,6 +122,10 @@ export const K = t => ({ ko: t });
 let ac;
 /** 화면을 누른 순간에 불러야 소리가 열린다 (iPad 제약) */
 export function unlock() {
+  try {
+    // 무음 스위치가 켜져 있어도 말소리가 나게 한다 (Safari 17 이상)
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch { /* 지원 안 함 */ }
   try {
     ac ??= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
     if (ac.state !== 'running') ac.resume().catch(() => {});

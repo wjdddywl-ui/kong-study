@@ -97,3 +97,10 @@ test('불러오는 이름이 모두 실제로 있다', () => {
     for (const n of names.split(',').map(x => x.trim().split(' as ')[0])) assert.match(src, new RegExp(`export (const|let|async function|function) ([^=;]*, )?${n}\\b`), `${f}: ${n} ← ${target}`);
   }
 });
+test('앱이 하는 모든 말에 소리 파일이 있다', async () => {
+  const { collect } = await import('../tools/voice/list.mjs');
+  const ix = JSON.parse(readFileSync('voice/index.json', 'utf8')), size = ix.packs.map(p => readFileSync(`voice/${p}`).length);
+  const missing = [...collect(400).keys()].filter(k => !ix.clips[k]);
+  assert.deepEqual(missing.slice(0, 20), [], `${missing.length}개 없음: tools/voice/README.md를 보고 다시 만드세요`);
+  for (const [k, [p, at, len]] of Object.entries(ix.clips)) assert.ok(len > 200 && at + len <= size[p], k);
+});

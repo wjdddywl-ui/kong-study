@@ -1,4 +1,4 @@
-// 한글 6단계 문제
+// 한글 6단계 문제. 말 속의 | 는 소리 파일을 나누는 마디(js/voice.js)
 import { pick, rnd, sample, shuffle, emo, options, compose, decompose, josa, CHO, JUNG } from '../util.js';
 import { draw } from '../store.js';
 
@@ -51,8 +51,8 @@ const NAME = { ...Object.fromEntries(LETTERS.map(l => [l[0], l[1]])), 'ㄲ': '�
   'ㅐ': '애', 'ㅔ': '에', 'ㅖ': '예', 'ㅘ': '와', 'ㅙ': '왜', 'ㅚ': '외', 'ㅝ': '워', 'ㅟ': '위', 'ㅢ': '의' };
 export const parts = s => `<span class="eq small ko">${decompose(s).filter(Boolean).map(x => `<b>${x}</b>`).join('<i>+</i>')}<i>=</i><b>${s}</b></span>`;
 const sylWhy = s => c => ({
-  mine: { html: parts(c.id), say: [`이 글자는, ${c.id}.`, `${josa(NAME[decompose(c.id)[0]], '과/와')} ${josa(NAME[decompose(c.id)[1]], '이/가')} 만났어.`] },
-  right: { html: parts(s), say: [`우리가 찾는 글자는, ${s}.`, `${josa(NAME[decompose(s)[0]], '과/와')} ${josa(NAME[decompose(s)[1]], '이/가')} 만난 글자야.`] },
+  mine: { html: parts(c.id), say: [`이 글자는,|${c.id}.`, `${josa(NAME[decompose(c.id)[0]], '과/와')}|${josa(NAME[decompose(c.id)[1]], '이/가')}|만났어.`] },
+  right: { html: parts(s), say: [`우리가 찾는 글자는,|${s}.`, `${josa(NAME[decompose(s)[0]], '과/와')}|${josa(NAME[decompose(s)[1]], '이/가')}|만난 글자야.`] },
 });
 const wcard = w => `${emo(w.e)}<span class="ko word">${w.w}</span>`;
 const slow = w => w.length > 1 ? [[...w].join(', ') + '.', `${w}!`] : [`${w}!`];
@@ -107,7 +107,7 @@ function sylQ(part) {
 }
 function joinQ(part) {
   const s = draw('h2join' + part, sylOf(now(H2, part))), [c, v] = decompose(s);
-  return { key: 'join' + s, say: [`${josa(byLetter[c][1], '과/와')} ${josa(byLetter[v][1], '이/가')} 만나면 어떤 글자가 될까요?`], note: '두 글자를 합쳐요',
+  return { key: 'join' + s, say: [`${josa(byLetter[c][1], '과/와')}|${josa(byLetter[v][1], '이/가')}|만나면 어떤 글자가 될까요?`], note: '두 글자를 합쳐요',
     show: `<span class="eq ko"><b>${c}</b><i>+</i><b>${v}</b></span>`,
     ...options(txt(s, 'jamo'), nearSyl(s, 2, part).map(x => txt(x, 'jamo'))), why: sylWhy(s), after: [`${s}!`] };
 }
@@ -119,7 +119,7 @@ function finalQ() {
   const w = drawWord('h4final', ONE), [c, v, f] = decompose(w.w);
   return { key: 'final' + w.w, say: ['이 그림의 이름은 어느 글자일까요?', w.w], note: '받침을 잘 보고 골라요', show: emo(w.e, 'huge'),
     ...options(txt(w.w, 'jamo'), sample(FINALS.filter(x => x !== f), 2).map(x => txt(compose(c, v, x), 'jamo'))), after: [`${w.w}!`],
-    why: x => ({ mine: { html: parts(x.id), say: [`이 글자는, ${x.id}.`, `받침이 ${josa(jname(decompose(x.id)[2]), '이야/야')}.`] }, right: { html: `${emo(w.e)}${parts(w.w)}`, say: [`${w.w}!`, `아래 받침이 ${josa(jname(f), '이야/야')}.`] } }) };
+    why: x => ({ mine: { html: parts(x.id), say: [`이 글자는,|${x.id}.`, `받침이 ${josa(jname(decompose(x.id)[2]), '이야/야')}.`] }, right: { html: `${emo(w.e)}${parts(w.w)}`, say: [`${w.w}!`, `아래 받침이 ${josa(jname(f), '이야/야')}.`] } }) };
 }
 
 // ---- 5단계: 짧은 문장 ----

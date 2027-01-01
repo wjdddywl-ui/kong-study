@@ -1,10 +1,11 @@
 // 오프라인: 설치할 때 앱 파일을 모두 저장하고, 그 뒤에는 저장된 파일로만 연다.
+// 목소리 묶음(voice/*.bin)은 커서 js/voice.js가 따로 저장한다('kong-voice'). 앱이 바뀌어도 다시 받지 않는다.
 // 배포할 때 GitHub Actions가 'dev'를 커밋 번호로 바꿔서 새 버전을 알아차리게 한다.
 const VERSION = 'dev';
 const PREFIX = 'kong-study-', CACHE = PREFIX + VERSION;
 const FILES = [
   'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/main.js', 'js/util.js', 'js/store.js', 'js/speech.js', 'js/trace.js', 'js/character.js', 'js/visuals.js',
+  'js/main.js', 'js/util.js', 'js/store.js', 'js/speech.js', 'js/voice.js', 'voice/index.json', 'js/trace.js', 'js/character.js', 'js/visuals.js',
   'js/screens/home.js', 'js/screens/map.js', 'js/screens/play.js', 'js/screens/result.js', 'js/screens/room.js', 'js/screens/parent.js',
   'js/subjects/index.js', 'js/subjects/hangul.js', 'js/subjects/english.js', 'js/subjects/math.js', 'js/subjects/lessons.js',
   'js/screens/learn.js', 'js/screens/stage.js', 'js/screens/board.js',

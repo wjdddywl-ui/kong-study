@@ -1,6 +1,7 @@
 // 어른용 메뉴: 덧셈 확인 → 진도, 음성, 오프라인 상태, 기록 지우기
 import { between } from '../util.js';
 import { say, voices, K } from '../speech.js';
+import { voiceReady } from '../voice.js';
 import { state, save, reset, stat, passed, partOf, SUBJECTS, WINDOW } from '../store.js';
 import { subjects, lessonsOf } from '../subjects/index.js';
 import { FORMS, formOf } from '../character.js';
@@ -35,16 +36,13 @@ export function parent(root, _, go) {
     root.querySelector('.back').onclick = () => go('home');
     const range = root.querySelector('input');
     range.oninput = () => { state.rate = +range.value; save(); };
-    root.querySelector('.try').onclick = () => say([K('안녕! 나는 별하야.'), '기역은 이렇게 생겼어요.', { en: 'A' }, { en: 'I like apples.' }]);
+    root.querySelector('.try').onclick = () => say([K('안녕! 나는 별하야.'), '기역은 이렇게 생겼어.', { en: 'A' }, { en: 'I like apples.' }]);
     root.querySelectorAll('select').forEach(x => {
       const l = x.dataset.l;
-      x.append(new Option('자동으로 고르기', ''), ...voices(l).map(v => new Option(v.name, v.voiceURI, false, v.voiceURI === state.voice[l])));
-      x.onchange = () => { state.voice[l] = x.value; save(); say(l === 'ko-KR' ? [K('안녕! 나는 별하야.'), '기역은 이렇게 생겼어요.'] : [{ en: 'A' }, { en: 'Hello! I like apples.' }]); };
+      x.append(new Option('별하 목소리 (추천)', ''), ...voices(l).map(v => new Option(`기기 음성: ${v.name}`, 'dev:' + v.voiceURI, false, 'dev:' + v.voiceURI === state.voice[l])));
+      x.onchange = () => { state.voice[l] = x.value; save(); say(l === 'ko-KR' ? [K('안녕! 나는 별하야.'), '기역은 이렇게 생겼어.'] : [{ en: 'A' }, { en: 'I like apples.' }]); };
     });
-    const miss = [['한국어', 'ko-KR'], ['영어', 'en-US']].filter(([, l]) => !voices(l).length).map(([n]) => n);
-    root.querySelector('.voice').textContent = miss.length
-      ? `이 기기에서 ${miss.join('·')} 음성을 찾지 못했어요. 설정 → 손쉬운 사용 → 읽기 및 말하기(말하기 콘텐츠) → 음성에서 내려받아 주세요.`
-      : '한국어·영어 음성이 준비되어 있어요.';
+    root.querySelector('.voice').textContent = '별하 목소리는 AI 음성 합성(Supertonic 3)으로 미리 만든 소리예요. 실제 사람의 녹음이 아니에요.';
     const wipe = root.querySelector('.erase');
     wipe.querySelector('.ask').onclick = () => {
       wipe.innerHTML = '<b>정말 지울까요?</b> <button class="plain no">아니요</button> <button class="plain danger yes">네, 모두 지워요</button>';
@@ -60,6 +58,9 @@ export function parent(root, _, go) {
     try { reg = await navigator.serviceWorker.getRegistration(); ready = !!reg?.active; } catch { /* 지원 안 함 */ }
     if (gone || !p) return;
     p.textContent = `${ready ? '✅ 인터넷 없이도 쓸 수 있어요.' : '⏳ 아직 저장 중이에요. 인터넷에 연결한 채로 앱을 다시 열어 주세요.'} ${installed ? '✅ 홈 화면에 설치된 앱이에요.' : 'Safari의 공유 버튼 → ‘홈 화면에 추가’로 설치해 주세요.'}`;
+    const [have, all] = await voiceReady();
+    if (gone) return;
+    p.textContent += all && have === all ? ' ✅ 별하 목소리도 모두 저장했어요.' : ` ⏳ 별하 목소리를 내려받고 있어요(${have}/${all}). 인터넷에 연결한 채로 잠시 기다려 주세요.`;
     try { const v = (await caches.keys()).filter(k => k.startsWith('kong-study-')).at(-1); if (v && !gone) p.textContent += ` (버전 ${v.slice(11, 18)})`; } catch { /* 표시만 생략 */ }
     if (!reg) return;
     const offer = () => { if (reg.waiting && !gone) { up.hidden = false; up.onclick = () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); reg.waiting.postMessage('update'); }; } };
