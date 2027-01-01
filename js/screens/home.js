@@ -10,6 +10,7 @@ export function splash(root, _, go) {
   // 첫 소리는 누른 순간에 바로 시작해야 iPad·iPhone이 허락한다. 인사를 마치면 홈으로 간다.
   root.firstElementChild.onclick = async e => {
     e.currentTarget.onclick = null;
+    e.currentTarget.classList.add('pressed');
     unlock();
     root.querySelector('.playbtn').classList.add('gone2');
     root.querySelector('.kong').classList.add('happy');

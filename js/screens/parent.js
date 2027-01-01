@@ -60,6 +60,7 @@ export function parent(root, _, go) {
     try { reg = await navigator.serviceWorker.getRegistration(); ready = !!reg?.active; } catch { /* 지원 안 함 */ }
     if (gone || !p) return;
     p.textContent = `${ready ? '✅ 인터넷 없이도 쓸 수 있어요.' : '⏳ 아직 저장 중이에요. 인터넷에 연결한 채로 앱을 다시 열어 주세요.'} ${installed ? '✅ 홈 화면에 설치된 앱이에요.' : 'Safari의 공유 버튼 → ‘홈 화면에 추가’로 설치해 주세요.'}`;
+    try { const v = (await caches.keys()).filter(k => k.startsWith('kong-study-')).at(-1); if (v && !gone) p.textContent += ` (버전 ${v.slice(11, 18)})`; } catch { /* 표시만 생략 */ }
     if (!reg) return;
     const offer = () => { if (reg.waiting && !gone) { up.hidden = false; up.onclick = () => { navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); reg.waiting.postMessage('update'); }; } };
     offer();

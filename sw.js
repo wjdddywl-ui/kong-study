@@ -11,12 +11,12 @@ const FILES = [
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 self.addEventListener('install', e => e.waitUntil(
-  caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
+  caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
-// 놀고 있는 중에 화면이 바뀌지 않도록, 새 버전은 앱을 완전히 닫았다 열거나 부모 메뉴에서 눌렀을 때 적용
+// 새 버전은 받자마자 준비된다. 화면을 새로 여는 일은 js/main.js가 시작 화면에서만 한다(놀이 중에는 바뀌지 않음).
 self.addEventListener('message', e => { if (e.data === 'update') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);

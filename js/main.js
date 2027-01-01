@@ -33,5 +33,13 @@ document.addEventListener('click', e => { if (e.target.closest('button:not(.choi
 for (const t of ['contextmenu', 'gesturestart', 'dragstart']) document.addEventListener(t, e => e.preventDefault());
 
 go('splash');
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, had = !!sw.controller;
+  // 새 버전이 준비되면, 아직 시작 버튼을 누르기 전일 때만 새로 연다
+  sw.addEventListener('controllerchange', () => { if (had && app.querySelector('.start:not(.pressed)')) location.reload(); });
+  sw.register('./sw.js').then(reg => {
+    // 앱을 닫지 않고 다시 꺼냈을 때도 새 버전을 확인한다
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
 navigator.storage?.persist?.().catch(() => {});
