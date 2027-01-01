@@ -1,13 +1,16 @@
 // 배우기: 퀴즈를 풀기 전에 보고 듣는 그림 이야기.
 // lessons[과목][단계-1] = 묶음들, 묶음 = {icon, slides}, 장면 = {art, say}
+// tap은 누를 때만 나는 소리(설명에는 안 나옴). maker가 있으면 글자를 직접 만들어 보는 장면.
 // say의 k와 그림의 data-k가 같으면 말하는 동안 그 그림이 반짝이고, 누르면 그 말만 다시 들려준다.
 import { emo, josa, sino, range, compose, decompose, HOURS } from '../util.js';
-import { H1, H2, CONS, byLetter } from './hangul.js';
+import { H1, H2, CONS, VOWS, WORDS3, WORDS4, WORDS6, byLetter } from './hangul.js';
 import { E1, E2, PHON, LETTER_WORD, VOCAB, CATS, TALK } from './english.js';
 import { SHAPES, SHAPE_INFO } from './math.js';
 import { num, eq, things, frames, blocks, bond, clock, coin, shape, board } from '../visuals.js';
 
 const ko = (t, k) => ({ ko: t, k }), en = (t, k) => ({ en: t, k });
+/** 눌렀을 때만 나는 소리 */
+const tap = (t, k) => ({ ko: t, k, quiet: true });
 const S = (art, ...say) => ({ art, say: say.flat() });
 const card = (k, html, cap = '', cls = '') => `<button class="lc ${cls}" data-k="${k}">${html}${cap ? `<small>${cap}</small>` : ''}</button>`;
 const cards = (list, cls = '') => `<div class="lcards ${cls} c${list.length}">${list.join('')}</div>`;
@@ -20,64 +23,95 @@ const COUNT = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', 
 const letters = g => S(cards(g.map(c => { const [, , w, e] = byLetter[c]; return card(c, K(c), e ? `${emo(e)} ${w}` : ''); })),
   g.map(c => { const [, n, w] = byLetter[c]; return ko(!w ? `${n}.` : CONS.some(l => l[0] === c) ? `${n}. ${w} 할 때, ${n}.` : `${n}. ${w}.`, c); }));
 const grow = pairs => S(pairs.map(([a, b]) => row(card(a, K(a)), arrow, card(b, K(b)))).join(''),
-  pairs.flatMap(([a, b]) => [ko(`${byLetter[a][1]}에 줄을 더하면`, a), ko(`${byLetter[b][1]}!`, b)]));
+  pairs.flatMap(([a, b]) => [ko(`${byLetter[a][1]}에 줄을 더하면`, a), ko(`${byLetter[b][1]}!`, b), tap(`${byLetter[a][1]}.`, a), tap(`${byLetter[b][1]}.`, b)]));
 const make = (c, v) => row(card('a', K(c), '자음'), plus, card('b', K(v), '모음'), equals, card('c', K(compose(c, v)), '', 'star'));
-const makeSay = (c, v) => [ko(`${josa(byLetter[c][1], '과/와')}`, 'a'), ko(`${josa(byLetter[v][1], '이/가')} 만나면`, 'b'), ko(`${compose(c, v)}!`, 'c')];
-const mini = (k, list) => `<button class="lc family" data-k="${k}"><span class="ko">${list.map(x => `<i>${x}</i>`).join('')}</span></button>`;
+const makeSay = (c, v) => [ko(`${josa(byLetter[c][1], '과/와')}`, 'a'), ko(`${josa(byLetter[v][1], '이/가')} 만나면`, 'b'), ko(`${compose(c, v)}!`, 'c'), tap(`${byLetter[c][1]}.`, 'a'), tap(`${byLetter[v][1]}.`, 'b'), tap(`${compose(c, v)}!`, 'c')];
+/** 자음과 모음을 눌러 글자를 만들어 보는 장면 */
+const maker = (c, v, f) => ({ art: '', maker: { c, v, f }, say: [ko(f ? '이번에는 받침까지 골라서, 글자를 만들어 봐!' : '이제 네가 만들어 볼 차례야! 자음과 모음을 눌러 봐.')] });
+// 글자마다 그 글자로 시작하는 낱말 세 개
+const MORE = Object.fromEntries(`ㄱ 가방🎒 고양이🐱 기차🚂,ㄴ 나비🦋 나무🌳 눈사람⛄,ㄷ 다람쥐🐿️ 당근🥕 돼지🐷,ㄹ 라면🍜 레몬🍋 로봇🤖,ㅁ 모자👒 문어🐙 물고기🐟,ㅂ 바나나🍌 별⭐ 버스🚌,ㅅ 사과🍎 사자🦁 수박🍉,
+ㅇ 오리🦆 우산☂️ 안경👓,ㅈ 자동차🚗 지구🌏 장갑🧤,ㅊ 치즈🧀 책📖 축구공⚽,ㅋ 코끼리🐘 케이크🎂 컵🥤,ㅌ 토마토🍅 토끼🐰 튤립🌷,ㅍ 포도🍇 피자🍕 풍선🎈,ㅎ 하마🦛 호랑이🐯 해🌞,
+ㅏ 아기👶 악어🐊 아이스크림🍦,ㅑ 야구⚾ 양🐑 야자수🌴,ㅓ 어묵🍢 엄마👩 얼음🧊,ㅕ 여우🦊 연필✏️ 열쇠🔑,ㅣ 이🦷 인형🧸 입👄,ㅗ 오이🥒 오리🦆 옥수수🌽,ㅛ 요요🪀 요리사👩‍🍳 요정🧚,ㅜ 우유🥛 우산☂️ 우주선🚀,ㅠ 유니콘🦄 유치원🏫 유령👻,ㅡ 음악🎵 음료수🧃 은행🏦`
+  .split(',').map(x => { const [c, ...w] = x.trim().split(' '); return [c, w.map(t => t.match(/^([가-힣]+)(.+)$/u).slice(1))]; }));
+/** 글자 하나를 크게 만나는 장면: 큰 글자, 낱말 세 개, 다른 글자와 만난 소리 */
+const meet = c => {
+  const n = byLetter[c][1], isC = CONS.some(l => l[0] === c), syl = isC ? [...'ㅏㅓㅗㅜㅣ'].map(v => compose(c, v)) : [...'ㄱㄴㄷㅁㅂ'].map(x => compose(x, c)), w = MORE[c];
+  return S(`<div class="meet">${card('big', K(c), '', isC ? 'bigc' : 'bigc vowel')}${cards(w.map(([t, e], i) => card('w' + i, emo(e), `<u>${t[0]}</u>${t.slice(1)}`)))}</div>` + cards(syl.map((t, i) => card('s' + i, K(t))), 'syls'),
+    ko(isC ? `이 글자는 ${josa(n, '이야/야')}.` : `이 글자는 ${josa(n, '이야/야')}. 입 모양을 보며 길게, ${n}.`, 'big'), tap(`${n}.`, 'big'),
+    w.map(([t], i) => ko(`${t}.`, 'w' + i)), ko(isC ? `모두 ${josa(n, '으로/로')} 시작하는 낱말이야. 이제 하나씩 눌러 봐!` : `모두 ${n} 모음이 들어 있어. 이제 하나씩 눌러 봐!`), syl.map((t, i) => tap(`${t}.`, 's' + i)));
+};
+/** 낱말 그림을 눌러 듣는 장면 */
+const wordsPage = (list, lead) => ({ ...S(cards(list.map(w => card(w.w, emo(w.e), w.w)), 'hw'), list.map(w => ko(`${w.w}.`, w.w))), lead });
+const family = '<div class="fam">' + [['a', CONS, '자음'], ['b', VOWS, '모음']].map(([k, l, n]) => `<div class="famg" data-k="${k}"><small>${n} 가족</small><div>${l.map(([c]) => `<button class="lc" data-k="${c}">${K(c)}</button>`).join('')}</div></div>`).join('') + '</div>';
 
 const hangul1 = [
   { icon: 'ㄱㄴ', slides: [
-    S(row(mini('a', CONS.map(l => l[0])), mini('b', [...H1[3], ...H1[4]])), ko('한글 나라에는 글자 가족이 둘 있어.'), ko('분홍색은 자음 가족이야. 기역, 니은 같은 글자가 열네 개!', 'a'), ko('파란색은 모음 가족이야. 아, 어 같은 글자가 열 개!', 'b')),
+    S(family, ko('한글 나라에는 글자 가족이 둘 있어.'), ko('분홍색은 자음 가족이야. 모두 열네 명!', 'a'), ko('파란색은 모음 가족이야. 모두 열 명!', 'b'), ko('궁금한 글자를 눌러서, 이름을 들어 봐!'), [...CONS, ...VOWS].map(([c, n]) => tap(`${n}.`, c))),
     S(make('ㄱ', 'ㅏ'), ko('자음과 모음이 만나면, 소리 나는 글자가 돼.'), makeSay('ㄱ', 'ㅏ')),
     S(make('ㄴ', 'ㅏ'), ko('이번에는 니은을 만나게 해 볼까?'), makeSay('ㄴ', 'ㅏ')),
-    { ...letters(H1[0]), lead: '오늘 만날 자음 친구들이야. 눌러서 들어 봐.' },
+    ...H1[0].map(meet),
+    { ...letters(H1[0]), lead: '오늘 만난 친구들이 다 모였어. 다시 들어 볼까?' },
+    maker(H1[0], ['ㅏ', 'ㅗ', 'ㅣ']),
   ] },
   { icon: 'ㅁㅅㅇ', slides: [
     S(cards([card('m', K('ㅁ'), `${emo('👄')} 입 모양`), card('s', K('ㅅ'), `${emo('🦷')} 이 모양`), card('o', K('ㅇ'), `${emo('⭕')} 목구멍 모양`)]), ko('옛날 세종 대왕님은, 소리 낼 때의 입 모양을 보고 한글을 만드셨어.'), ko('미음은 네모난 입 모양.', 'm'), ko('시옷은 뾰족한 이 모양.', 's'), ko('이응은 동그란 목구멍 모양.', 'o')),
-    { ...letters(H1[1]), lead: '새로운 자음 친구들이야.' },
+    ...H1[1].map(meet),
+    { ...letters(H1[1]), lead: '오늘 만난 친구들이 다 모였어. 다시 들어 볼까?' },
+    maker([...H1[0], ...H1[1]], ['ㅏ', 'ㅗ', 'ㅣ']),
   ] },
   { icon: 'ㄱ→ㅋ', slides: [
     { ...grow([['ㄱ', 'ㅋ'], ['ㄷ', 'ㅌ'], ['ㅈ', 'ㅊ']]), lead: '자음에 줄을 하나 더하면, 바람이 세게 나오는 글자가 돼.' },
-    { ...letters(H1[2]), lead: '센 소리가 나는 친구들이야.' },
+    ...H1[2].map(meet),
+    { ...letters(H1[2]), lead: '오늘 만난 친구들이 다 모였어. 다시 들어 볼까?' },
+    maker(H1.slice(0, 3).flat(), ['ㅏ', 'ㅗ', 'ㅣ']),
   ] },
   { icon: 'ㅏㅓ', slides: [
     S(make('ㄴ', 'ㅓ'), ko('이제 모음 가족을 만나 보자. 서 있는 모음은, 자음의 오른쪽에 서.'), makeSay('ㄴ', 'ㅓ')),
-    S(row(card('a', K('ㅏ')), arrow, card('b', K('ㅑ'))) + row(card('c', K('ㅓ')), arrow, card('d', K('ㅕ'))), ko('짧은 줄이 하나면 아.', 'a'), ko('두 개면 야.', 'b'), ko('왼쪽에 하나면 어.', 'c'), ko('두 개면 여.', 'd')),
-    { ...letters(H1[3]), lead: '서 있는 모음 친구들이야.' },
+    S(row(card('a', K('ㅏ')), arrow, card('b', K('ㅑ'))) + row(card('c', K('ㅓ')), arrow, card('d', K('ㅕ'))), ko('짧은 줄이 하나면 아.', 'a'), ko('두 개면 야.', 'b'), ko('왼쪽에 하나면 어.', 'c'), ko('두 개면 여.', 'd'), ['아', '야', '어', '여'].map((t, i) => tap(t + '.', 'abcd'[i]))),
+    ...H1[3].map(meet),
+    { ...letters(H1[3]), lead: '오늘 만난 친구들이 다 모였어. 다시 들어 볼까?' },
+    maker(H1[0], H1[3]),
   ] },
   { icon: 'ㅗㅜ', slides: [
     S(make('ㄴ', 'ㅗ'), ko('누워 있는 모음은, 자음의 아래에 있어.'), makeSay('ㄴ', 'ㅗ')),
-    S(row(card('a', K('ㅗ')), arrow, card('b', K('ㅛ'))) + row(card('c', K('ㅜ')), arrow, card('d', K('ㅠ'))), ko('위로 하나면 오.', 'a'), ko('두 개면 요.', 'b'), ko('아래로 하나면 우.', 'c'), ko('두 개면 유.', 'd')),
-    { ...letters(H1[4]), lead: '누워 있는 모음 친구들이야.' },
+    S(row(card('a', K('ㅗ')), arrow, card('b', K('ㅛ'))) + row(card('c', K('ㅜ')), arrow, card('d', K('ㅠ'))), ko('위로 하나면 오.', 'a'), ko('두 개면 요.', 'b'), ko('아래로 하나면 우.', 'c'), ko('두 개면 유.', 'd'), ['오', '요', '우', '유'].map((t, i) => tap(t + '.', 'abcd'[i]))),
+    ...H1[4].map(meet),
+    { ...letters(H1[4]), lead: '오늘 만난 친구들이 다 모였어. 다시 들어 볼까?' },
+    maker(H1[0], H1[4]),
   ] },
 ];
 const sylRow = v => S(cards(CONS.map(([c]) => card(c, K(compose(c, v)))), 'many'), ko('따라 읽어 보자.'), CONS.map(([c]) => ko(compose(c, v) + '.', c)));
 const hangul2 = H2.map((vs, i) => ({ icon: vs.slice(0, 2).map(v => compose('ㄱ', v)).join(''), slides: [
   S(make('ㄱ', vs[0]), ko(['자음 옆에 모음이 서면 글자가 돼.', '모음이 아래에 누워도 글자가 돼.', '으는 아래에 눕고, 이는 옆에 서.', '줄이 두 개인 모음도 만나 보자.'][i]), makeSay('ㄱ', vs[0])),
   S(make('ㄷ', vs[1]), ko('다른 글자도 만들어 보자.'), makeSay('ㄷ', vs[1])),
-  ...vs.slice(0, 2).map(sylRow),
+  ...vs.map(sylRow),
+  maker(CONS.map(l => l[0]), vs),
 ] }));
-const spell = (w, e) => S(`<div class="lpic">${emo(e)}</div>` + cards([...w].map((s, i) => card('s' + i, K(s)))), ko('한 글자씩 읽고, 이어서 읽어 보자.'), [...w].map((s, i) => ko(s + '.', 's' + i)), ko(`${w}!`));
-const floor = (w, e) => { const [c, v, f] = decompose(w), n = byLetter[f][1]; return S(`<div class="lpic">${emo(e)}</div>` + row(card('a', K(compose(c, v))), plus, card('b', K(f), '받침'), equals, card('c', K(w), '', 'star')),
-  ko(`${compose(c, v)} 아래에`, 'a'), ko(`${n} 받침이 오면`, 'b'), ko(`${w}!`, 'c')); };
-const line = (words, pics) => S(`<div class="lpic">${pics.map(p => emo(p)).join('')}</div>` + cards(words.map((w, i) => card('w' + i, K(w), ['누가?', words.length > 2 ? '무엇을?' : '어떻게 해?', '어떻게 해?'][i])), 'words'),
-  words.map((w, i) => ko(w + '.', 'w' + i)), ko(words.join(' ') + '!'));
-const join2 = (a, b, c, na, nb, nc, w, e) => S(row(card('a', K(a)), plus, card('b', K(b)), equals, card('c', K(c), `${emo(e)} ${w}`, 'star')), ko(`${na}.`, 'a'), ko(`${nb}.`, 'b'), ko(`빨리 이어 말하면, ${nc}. ${w}!`, 'c'));
+const picTap = (e, cls = '') => `<button class="lc lpic ${cls}" data-k="pic">${e}</button>`;
+const spell = (w, e) => S(picTap(emo(e)) + cards([...w].map((s, i) => card('s' + i, K(s)))), ko('한 글자씩 읽고, 이어서 읽어 보자.'), [...w].map((s, i) => ko(s + '.', 's' + i)), ko(`${w}!`, 'pic'));
+const floor = (w, e) => { const [c, v, f] = decompose(w), n = byLetter[f][1]; return S(picTap(emo(e)) + row(card('a', K(compose(c, v))), plus, card('b', K(f), '받침'), equals, card('c', K(w), '', 'star')),
+  ko(`${compose(c, v)} 아래에`, 'a'), ko(`${n} 받침이 오면`, 'b'), ko(`${w}!`, 'c'), tap(`${compose(c, v)}.`, 'a'), tap(`${n} 받침.`, 'b'), tap(`${w}!`, 'pic')); };
+const line = (words, pics) => S(picTap(pics.map(p => emo(p)).join('')) + cards(words.map((w, i) => card('w' + i, K(w), ['누가?', words.length > 2 ? '무엇을?' : '어떻게 해?', '어떻게 해?'][i])), 'words'),
+  words.map((w, i) => ko(w + '.', 'w' + i)), ko(words.join(' ') + '!', 'pic'));
+const join2 = (a, b, c, na, nb, nc, w, e) => S(row(card('a', K(a)), plus, card('b', K(b)), equals, card('c', K(c), `${emo(e)} ${w}`, 'star')), ko(`${na}.`, 'a'), ko(`${nb}.`, 'b'), ko(`빨리 이어 말하면, ${nc}. ${w}!`, 'c'), tap(`${nc}. ${w}!`, 'c'));
 
 const hangul = [hangul1, hangul2,
-  [{ icon: '나비', slides: [S(make('ㅂ', 'ㅣ'), ko('글자가 모이면 낱말이 돼. 먼저 글자 하나를 만들고'), makeSay('ㅂ', 'ㅣ')), spell('나비', '🦋'), spell('포도', '🍇'), spell('바나나', '🍌')] }],
+  [{ icon: '나비', slides: [S(make('ㅂ', 'ㅣ'), ko('글자가 모이면 낱말이 돼. 먼저 글자 하나를 만들고'), makeSay('ㅂ', 'ㅣ')), spell('나비', '🦋'), spell('포도', '🍇'), spell('바나나', '🍌'), wordsPage(WORDS3.slice(0, 8), '이제 여러 낱말을 눌러서 들어 봐.'), wordsPage(WORDS3.slice(8, 16), '낱말 친구들이 더 있어.')] }],
   [{ icon: '곰', slides: [
-    S(`<div class="house"><span data-k="a">${K('고')}</span><span data-k="b">${K('ㅁ')}</span></div>`, ko('글자에도 집처럼 아래층이 있어.'), ko('위층에는 자음과 모음이 살고', 'a'), ko('아래층에 사는 자음을, 받침이라고 해.', 'b')),
+    S(`<div class="house"><span data-k="a">${K('고')}</span><span data-k="b">${K('ㅁ')}</span></div>`, ko('글자에도 집처럼 아래층이 있어.'), ko('위층에는 자음과 모음이 살고', 'a'), ko('아래층에 사는 자음을, 받침이라고 해.', 'b'), tap('고.', 'a'), tap('미음 받침.', 'b')),
     floor('곰', '🐻'), floor('손', '✋'), floor('별', '⭐'), floor('공', '⚽'), floor('집', '🏠'),
     S(cards(['각', '간', '갈', '감', '갑', '강'].map((s, i) => card(i, K(s), `가 + ${decompose(s)[2]}`)), 'six'), ko('받침이 바뀌면 소리도 바뀌어. 잘 들어 봐.'), ['각', '간', '갈', '감', '갑', '강'].map((s, i) => ko(s + '.', i))),
+    maker(H1[0], ['ㅏ', 'ㅗ', 'ㅣ'], [...'ㄱㄴㄹㅁㅂㅇ']),
+    wordsPage(WORDS4.slice(0, 8), '받침이 있는 낱말을 눌러서 들어 봐.'), wordsPage(WORDS4.slice(12, 20), '받침 낱말 친구들이 더 있어.'),
   ] }],
   [{ icon: '📖', slides: [
-    S(`<div class="lpic">${emo('🐰')}${emo('🍎')}</div>`, ko('낱말이 모이면, 이야기가 되는 문장이 돼.'), ko('누가, 무엇을, 어떻게 하는지 찾아보자.')),
+    S(cards([card('a', emo('🐰'), '토끼'), card('b', emo('🍎'), '사과')]), ko('토끼.', 'a'), ko('사과.', 'b'), ko('낱말이 모이면, 이야기가 되는 문장이 돼.'), ko('누가, 무엇을, 어떻게 하는지 찾아보자.')),
     line(['토끼가', '사과를', '먹어요'], ['🐰', '🍎']), line(['곰이', '버스를', '타요'], ['🐻', '🚌']), line(['아기가', '자요'], ['👶', '💤'])] }],
   [{ icon: 'ㄲ', slides: [
     S([['ㄱ', 'ㄲ', '가', '까'], ['ㅂ', 'ㅃ', '바', '빠'], ['ㅈ', 'ㅉ', '자', '짜']].map(([a, b, x, y]) => row(card(a, K(a), x), arrow, card(b, K(b), y))).join('').replaceAll('lrow', 'lrow tight'), ko('똑같은 자음 둘이 꼭 붙으면, 쌍자음이야. 목에 힘을 주고 말해.'), ko('가.', 'ㄱ'), ko('까!', 'ㄲ'), ko('바.', 'ㅂ'), ko('빠!', 'ㅃ'), ko('자.', 'ㅈ'), ko('짜!', 'ㅉ')),
     join2('ㅗ', 'ㅏ', 'ㅘ', '오', '아', '와', '왕관', '👑'), join2('ㅜ', 'ㅓ', 'ㅝ', '우', '어', '워', '원숭이', '🐵'), join2('ㅜ', 'ㅣ', 'ㅟ', '우', '이', '위', '귀', '👂'),
     S(cards([card('a', K('ㅐ'), `${emo('🐦')} 새`), card('b', K('ㅔ'), `${emo('🦀')} 게`)]), ko('애. 새.', 'a'), ko('에. 게.', 'b'), ko('둘은 소리가 비슷해서, 낱말로 기억하면 좋아.')),
+    wordsPage(WORDS6.slice(0, 8), '쌍자음이 들어 있는 낱말이야. 눌러서 들어 봐.'), wordsPage(WORDS6.slice(8, 16), '이중모음이 들어 있는 낱말이야.'),
   ] }],
 ];
 
@@ -99,12 +133,12 @@ const english2 = E2.map((g, i) => ({ icon: g[0] + '~' + g.at(-1), slides: [
 const vocabCards = (list, lead) => ({ ...S(cards(list.map(w => card(w.w, w.html || emo(w.e), w.w))), list.map(w => en(w.w, w.w))), lead });
 const halves = l => l.length > 6 ? [l.slice(0, Math.ceil(l.length / 2)), l.slice(Math.ceil(l.length / 2))] : [l];
 const english3 = CATS.map((c, i) => ({ icon: ['🐶', '🎨', '🍎', '123'][i], slides: halves(VOCAB[c]).map((h, k) => vocabCards(h, k ? '조금 더 만나 보자.' : ['동물 친구들의 영어 이름이야.', '색깔을 영어로 말해 보자.', '맛있는 과일의 영어 이름이야.', '영어로 수를 세어 보자.'][i])) }));
-const cvc = (w, e) => S(`<div class="lpic">${emo(e)}</div>` + cards([...w].map((c, i) => card('l' + i, E(c)))), [...w].map((c, i) => en(c, 'l' + i)), ko('세 글자를 이어서 읽으면'), en(w), en(w));
-const family = (end, list) => S(cards(list.map(([w, e]) => card(w, `<span class="pair">${E(w[0], 'hot')}${E(end)}</span>`, emo(e)))), ko('뒤의 글자는 그대로고, 앞 글자만 바뀌었어. 소리가 비슷하지?'), list.map(([w]) => en(w, w)));
+const cvc = (w, e) => S(picTap(emo(e)) + cards([...w].map((c, i) => card('l' + i, E(c)))), [...w].map((c, i) => en(c, 'l' + i)), ko('세 글자를 이어서 읽으면'), en(w, 'pic'), { en: w, k: 'pic' });
+const rhymes = (end, list) => S(cards(list.map(([w, e]) => card(w, `<span class="pair">${E(w[0], 'hot')}${E(end)}</span>`, emo(e)))), ko('뒤의 글자는 그대로고, 앞 글자만 바뀌었어. 소리가 비슷하지?'), list.map(([w]) => en(w, w)));
 const pattern = (s, list, lead) => ({ ...S(cards(list.map(([w, e], i) => card('p' + i, `<span class="pics">${e.map(x => emo(x)).join('')}</span>`, `<u>${s}</u> ${w}.`)), 'words'), list.map(([w], i) => en(`${s} ${w}.`, 'p' + i))), lead });
 const talk = (from, to, lead) => ({ ...S(cards(TALK.slice(from, to).map(t => card(t.w, `<span class="pics">${emo(t.e)}</span>`, t.w)), 'words'), TALK.slice(from, to).map(t => en(t.w, t.w))), lead });
 const english = [english1, english2, english3,
-  [{ icon: 'cat', slides: [cvc('cat', '🐱'), cvc('dog', '🐶'), cvc('sun', '🌞'), family('at', [['cat', '🐱'], ['hat', '👒'], ['bat', '🦇'], ['rat', '🐀']]), family('en', [['hen', '🐔'], ['pen', '🖊️']])] }],
+  [{ icon: 'cat', slides: [cvc('cat', '🐱'), cvc('dog', '🐶'), cvc('sun', '🌞'), rhymes('at', [['cat', '🐱'], ['hat', '👒'], ['bat', '🦇'], ['rat', '🐀']]), rhymes('en', [['hen', '🐔'], ['pen', '🖊️']])] }],
   [{ icon: '💬', slides: [
     pattern('I like', [['apples', ['💗', '🍎']], ['bananas', ['💗', '🍌']], ['grapes', ['💗', '🍇']]], '좋아하는 것을 말할 때는, 이렇게 시작해.'),
     pattern("I don't like", [['lemons', ['👎', '🍋']], ['cherries', ['👎', '🍒']]], '좋아하지 않을 때는, 이렇게 말해.'),

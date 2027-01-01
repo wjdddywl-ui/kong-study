@@ -58,6 +58,7 @@ test('배우기 장면', () => {
   for (const sub of store.SUBJECTS) for (let n = 1; n <= 6; n++) for (const p of lessonsOf(sub, n)) {
     assert.ok(p.icon && p.slides.length, `${sub} ${n}`);
     for (const s of p.slides) {
+      if (s.maker) { assert.ok(s.maker.c.length && s.maker.v.length); continue; }
       assert.ok(!/undefined|NaN/.test(s.art + JSON.stringify(s.say)), s.art);
       const keys = new Set([...s.art.matchAll(/data-k="([^"]+)"/g)].map(m => m[1]));
       for (const x of s.say) { assert.ok(x.ko || x.en); if (x.k != null) assert.ok(keys.has(String(x.k)), `${sub}${n} ${x.k}`); }
