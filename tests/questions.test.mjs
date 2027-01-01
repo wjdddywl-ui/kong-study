@@ -89,3 +89,10 @@ test('오프라인 저장 목록에 앱 파일이 모두 있다', () => {
   for (const f of ['index.html', 'manifest.webmanifest', ...walk('js'), ...walk('css'), ...walk('icons')]) assert.ok(sw.includes(`'${f}'`), f);
   for (const [, f] of sw.matchAll(/'([\w./-]+\.\w+)'/g)) assert.ok(existsSync(f), f);
 });
+test('불러오는 이름이 모두 실제로 있다', () => {
+  const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(f => f.isDirectory() ? walk(`${d}/${f.name}`) : `${d}/${f.name}`);
+  for (const f of walk('js')) for (const [, names, from] of readFileSync(f, 'utf8').matchAll(/^import \{([^}]+)\} from '([^']+)'/gm)) {
+    const target = new URL(from, `file:///${f}`).pathname.slice(1), src = readFileSync(target, 'utf8');
+    for (const n of names.split(',').map(x => x.trim().split(' as ')[0])) assert.match(src, new RegExp(`export (const|let|async function|function) ([^=;]*, )?${n}\\b`), `${f}: ${n} ← ${target}`);
+  }
+});

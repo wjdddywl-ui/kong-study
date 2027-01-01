@@ -4,21 +4,21 @@ import { say, sfx, K, hush } from '../speech.js';
 import { state, record, save } from '../store.js';
 import { makeRound } from '../subjects/index.js';
 import { startTrace } from '../trace.js';
-import { ICON } from './map.js';
+import { ICON, NAV, wireNav } from './map.js';
 
-const PRAISE = ['딩동댕! 정말 잘했어!', '와, 맞았어! 최고야!', '대단해! 별을 받았어!', '참 잘했어요!', '우와, 멋지다!', '맞았어! 콩이도 신나!'];
-const HMM = ['괜찮아! 무엇이 다른지 같이 보자.', '아깝다! 콩이랑 같이 알아보자.', '음, 천천히 다시 살펴보자.'];
+const PRAISE = ['딩동댕! 정말 잘했어!', '와, 맞았어! 최고야!', '대단해! 별을 받았어!', '참 잘했어요!', '우와, 멋지다!', '맞았어! 별하도 신나!'];
+const HMM = ['괜찮아! 무엇이 다른지 같이 보자.', '아깝다! 별하랑 같이 알아보자.', '음, 천천히 다시 살펴보자.'];
 
 export function play(root, { sub, stage, part = null }, go) {
   const qs = makeRound(sub, stage, part);
   let i = 0, stop = null, alive = true;
   root.classList.add(sub);
-  root.innerHTML = `<header><button class="round homebtn" aria-label="그만하고 돌아가기">${ICON.home}</button>
+  root.innerHTML = `<header>${NAV()}
     <div class="steps" aria-hidden="true">${qs.map(() => '<span>★</span>').join('')}</div>
     <button class="round speak" aria-label="다시 듣기">${ICON.speak}</button></header><section class="q"></section>
     <footer><p class="note"></p><button class="nextbtn" aria-label="다음" hidden>${ICON.next}</button></footer>`;
   const box = root.querySelector('.q'), next = root.querySelector('.nextbtn'), steps = [...root.querySelectorAll('.steps span')];
-  root.querySelector('.homebtn').onclick = () => go('stage', { sub, stage });
+  wireNav(root, go, () => go('stage', { sub, stage }));
   const speaker = root.querySelector('.speak');
 
   function show() {

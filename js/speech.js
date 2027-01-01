@@ -19,14 +19,13 @@ function voice(lang) {
 }
 synth?.getVoices();
 
-function speakOne(text, lang, kong) {
+function speakOne(text, lang) {
   if (!synth || !text) return wait(200);
   // 대문자 한 글자는 'Capital A'라고 읽어서 소문자로 바꿔 읽힌다
   if (/^[A-Z]$/.test(text)) text = text.toLowerCase();
   return new Promise(done => {
     const u = current = new SpeechSynthesisUtterance(text);
-    u.lang = lang; u.rate = kong ? Math.min(1.2, state.rate * 1.08) : state.rate;
-    u.pitch = kong ? 1.75 : 1;      // 콩이는 높고 귀여운 목소리, 선생님은 차분한 목소리
+    u.lang = lang; u.rate = state.rate; u.pitch = 1;   // 높이를 바꾸면 기계 소리처럼 들려서 원래 목소리를 그대로 쓴다
     const v = voice(lang); if (v) u.voice = v;
     let waited = 0;
     const step = 1200 + text.length * 260;
@@ -55,15 +54,15 @@ export async function say(segs, onSeg, { lead = 0 } = {}) {
     if (my !== token) return false;
     onSeg?.(s);
     if (typeof s === 'string') await speakOne(s, 'ko-KR');
-    else await speakOne(s.en ?? s.ko, s.en ? 'en-US' : 'ko-KR', s.kong);
+    else await speakOne(s.en ?? s.ko, s.en ? 'en-US' : 'ko-KR');
   }
   if (my !== token) return false;
   onSeg?.(null);
   return true;
 }
 
-/** 콩이가 하는 말 */
-export const K = t => ({ ko: t, kong: true });
+/** 별하가 하는 말 */
+export const K = t => ({ ko: t });
 
 // ---- 효과음 (파일 없이 직접 소리를 만든다) ----
 let ac;
@@ -89,6 +88,8 @@ export const sfx = {
   soft: () => tones([[330, 0, .22], [294, .12, .3]], 'sine', .1),
   tap: () => tones([[700, 0, .08]], 'sine', .07),
   eat: () => tones([[500, 0, .09], [620, .08, .1]], 'triangle', .12),
+  // 직접 지은 짧은 무대 노래
+  song: () => { tones([[659, 0, .2], [784, .2, .2], [880, .4, .35], [784, .8, .2], [880, 1, .2], [1047, 1.2, .5], [988, 1.8, .2], [880, 2, .2], [784, 2.2, .2], [880, 2.4, .7]], 'triangle', .11); tones([[262, 0, .3], [330, .4, .3], [349, .8, .3], [440, 1.2, .3], [392, 1.8, .3], [349, 2.2, .3], [262, 2.6, .5]], 'sine', .08); },
   grow: () => tones([[523, 0, .3], [659, .15, .3], [784, .3, .3], [1047, .45, .7]]),
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });

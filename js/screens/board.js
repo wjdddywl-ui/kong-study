@@ -4,16 +4,16 @@ import { compose, emo, sino, range } from '../util.js';
 import { CONS, VOWS, byLetter } from '../subjects/hangul.js';
 import { LETTER_WORD } from '../subjects/english.js';
 import { blocks } from '../visuals.js';
-import { ICON } from './map.js';
+import { NAV, wireNav } from './map.js';
 
 export function board(root, { sub }, go) {
   root.classList.add(sub);
   const key = (k, cls = '') => `<button class="key ${cls}" data-x="${k}">${k}</button>`;
   const name = { hangul: '글자 만들기', english: '알파벳', math: '숫자판' }[sub];
-  root.innerHTML = `<header><button class="round homebtn" aria-label="지도로">${ICON.home}</button><h2>${name}</h2><span></span></header><div class="stagev"></div>
+  root.innerHTML = `<header>${NAV()}<h2>${name}</h2><span class="spacer"></span></header><div class="stagev"></div>
     <div class="keys k-${sub}">${sub === 'hangul' ? `<div>${CONS.map(c => key(c[0], 'con ko')).join('')}</div><div>${VOWS.map(c => key(c[0], 'vow ko')).join('')}</div><div>${[...'ㄱㄴㄹㅁㅂㅇ'].map(c => key(c, 'fin ko')).join('')}${key('✕', 'fin none')}</div>`
       : sub === 'english' ? [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => `<button class="key en" data-x="${c}">${c}<small>${c.toLowerCase()}</small></button>`).join('') : range(1, 100).map(n => key(n)).join('')}</div>`;
-  root.querySelector('.homebtn').onclick = () => go('map', { sub });
+  wireNav(root, go, () => go('map', { sub }));
   const view = root.querySelector('.stagev'), keys = [...root.querySelectorAll('.key')];
   const mark = (b, group) => { keys.forEach(x => { if (!group || x.classList.contains(group)) x.classList.toggle('on', x === b); }); };
 
