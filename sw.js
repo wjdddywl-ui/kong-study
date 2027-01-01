@@ -6,7 +6,8 @@ const FILES = [
   'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/main.js', 'js/util.js', 'js/store.js', 'js/speech.js', 'js/trace.js', 'js/character.js', 'js/visuals.js',
   'js/screens/home.js', 'js/screens/map.js', 'js/screens/play.js', 'js/screens/result.js', 'js/screens/room.js', 'js/screens/parent.js',
-  'js/subjects/index.js', 'js/subjects/hangul.js', 'js/subjects/english.js', 'js/subjects/math.js',
+  'js/subjects/index.js', 'js/subjects/hangul.js', 'js/subjects/english.js', 'js/subjects/math.js', 'js/subjects/lessons.js',
+  'js/screens/learn.js', 'js/screens/stage.js', 'js/screens/board.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 self.addEventListener('install', e => e.waitUntil(

@@ -1,8 +1,8 @@
 // 어른용 메뉴: 덧셈 확인 → 진도, 음성, 오프라인 상태, 기록 지우기
 import { between } from '../util.js';
-import { say, voices } from '../speech.js';
-import { state, save, reset, stat, passed, SUBJECTS, WINDOW } from '../store.js';
-import { subjects } from '../subjects/index.js';
+import { say, voices, K } from '../speech.js';
+import { state, save, reset, stat, passed, partOf, SUBJECTS, WINDOW } from '../store.js';
+import { subjects, lessonsOf } from '../subjects/index.js';
 import { FORMS, formOf } from '../character.js';
 
 export function parent(root, _, go) {
@@ -24,18 +24,23 @@ export function parent(root, _, go) {
     const row = (s, n) => {
       const t = stat(s, n), open = n <= state.unlocked[s], r = t.recent, ok = r.reduce((p, c) => p + c, 0);
       const text = !open ? '잠김' : !r.length ? '아직 안 함' : `최근 ${r.length}문제 중 ${ok}개 (${Math.round(ok / r.length * 100)}%)`;
-      return `<tr class="${open ? '' : 'dim'}"><th>${n}</th><td>${subjects[s].stages[n - 1].title}</td><td>${text}${open && passed(s, n) ? ' ✅' : ''}</td><td>${t.rounds}판</td></tr>`;
+      return `<tr class="${open ? '' : 'dim'}"><th>${n}</th><td>${subjects[s].stages[n - 1].title}</td><td>${text}${open && passed(s, n) ? ' ✅' : ''}</td><td>배우기 ${Math.min(partOf(s, n), lessonsOf(s, n).length)}/${lessonsOf(s, n).length}</td></tr>`;
     };
     root.innerHTML = `<div class="panel"><div class="phead"><h2>부모 메뉴</h2><button class="plain back">닫기</button></div>
-      <section><h3>진도</h3><p class="hint">다음 단계는 최근 ${WINDOW}문제의 정답률이 80%를 넘으면 열려요. 처음 고른 답으로 계산하고, 따라 쓰기·따라 말하기는 빼요. 지금까지 모은 별 ${state.fed + state.basket}개, 콩이는 ‘${FORMS[formOf(state.fed)].name}’이에요.</p>
+      <section><h3>진도</h3><p class="hint">그 단계의 배우기를 모두 끝내고, 최근 ${WINDOW}문제의 정답률이 80%를 넘으면 다음 단계가 열려요. 처음 고른 답으로 계산하고, 따라 쓰기·따라 말하기는 빼요. 지금까지 모은 별 ${state.fed + state.basket}개, 콩이는 ‘${FORMS[formOf(state.fed)].name}’이에요.</p>
       <div class="tables">${SUBJECTS.map(s => `<table class="${s}"><caption>${subjects[s].name}</caption>${[1, 2, 3, 4, 5, 6].map(n => row(s, n)).join('')}</table>`).join('')}</div></section>
-      <section><h3>음성 속도</h3><div class="speed"><span>느리게</span><input type="range" min="0.5" max="1.2" step="0.05" value="${state.rate}" aria-label="음성 속도"><span>빠르게</span><button class="plain try">들어 보기</button></div><p class="hint voice"></p></section>
+      <section><h3>목소리</h3><div class="pickvoice">${[['ko-KR', '한국어'], ['en-US', '영어']].map(([l, n]) => `<label>${n} <select data-l="${l}"></select></label>`).join('')}</div><div class="speed"><span>느리게</span><input type="range" min="0.5" max="1.2" step="0.05" value="${state.rate}" aria-label="음성 속도"><span>빠르게</span><button class="plain try">들어 보기</button></div><p class="hint voice"></p></section>
       <section><h3>설치와 오프라인</h3><p class="hint off">확인하고 있어요…</p><button class="plain update" hidden>새 버전 적용하기</button></section>
       <section><h3>기록 지우기</h3><p class="hint">진도, 별, 콩이가 모두 처음으로 돌아가요. 되돌릴 수 없어요.</p><div class="erase"><button class="plain danger ask">기록 지우기</button></div></section></div>`;
     root.querySelector('.back').onclick = () => go('home');
     const range = root.querySelector('input');
     range.oninput = () => { state.rate = +range.value; save(); };
-    root.querySelector('.try').onclick = () => say(['안녕! 나는 콩이야.', { en: 'I like apples.' }]);
+    root.querySelector('.try').onclick = () => say([K('안녕! 나는 콩이야.'), '기역은 이렇게 생겼어요.', { en: 'A' }, { en: 'I like apples.' }]);
+    root.querySelectorAll('select').forEach(x => {
+      const l = x.dataset.l;
+      x.append(new Option('자동으로 고르기', ''), ...voices(l).map(v => new Option(v.name, v.voiceURI, false, v.voiceURI === state.voice[l])));
+      x.onchange = () => { state.voice[l] = x.value; save(); say(l === 'ko-KR' ? [K('안녕! 나는 콩이야.'), '기역은 이렇게 생겼어요.'] : [{ en: 'A' }, { en: 'Hello! I like apples.' }]); };
+    });
     const miss = [['한국어', 'ko-KR'], ['영어', 'en-US']].filter(([, l]) => !voices(l).length).map(([n]) => n);
     root.querySelector('.voice').textContent = miss.length
       ? `이 기기에서 ${miss.join('·')} 음성을 찾지 못했어요. 설정 → 손쉬운 사용 → 읽기 및 말하기(말하기 콘텐츠) → 음성에서 내려받아 주세요.`

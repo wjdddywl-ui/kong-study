@@ -13,6 +13,8 @@ const fresh = () => ({
   fed: 0,                        // 지금까지 먹은 별
   wear: {},                      // {head:'ribbon', ...}
   bags: {},                      // 문제를 골고루 내기 위한 주머니
+  parts: {},                     // 'hangul-1': 배우기를 몇 묶음 끝냈는지
+  voice: {},                     // 부모 메뉴에서 고른 목소리 {'ko-KR': 주소, ...}
   rate: 0.85,                    // 말하기 속도
 });
 
@@ -36,13 +38,15 @@ function load() {
     s.fed = int(r.fed, 0, 1e9, 0);
     for (const [k, v] of Object.entries(obj(r.wear))) if (typeof v === 'string') s.wear[k] = v;
     for (const [k, v] of Object.entries(obj(r.bags))) if (Array.isArray(v)) s.bags[k] = v;
+    for (const [k, v] of Object.entries(obj(r.parts))) s.parts[k] = int(v, 0, 9, 0);
+    for (const [k, v] of Object.entries(obj(r.voice))) if (typeof v === 'string') s.voice[k] = v;
     if (r.rate >= 0.5 && r.rate <= 1.2) s.rate = r.rate;
   } catch { /* 저장된 값이 없거나 깨졌으면 처음부터 */ }
   return s;
 }
 export let state = load();
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 저장 공간 없음 */ } }
-export function reset() { const { rate } = state; state = { ...fresh(), rate }; save(); }
+export function reset() { const { rate, voice } = state; state = { ...fresh(), rate, voice }; save(); }
 
 export const stat = (sub, n) =>
   state.stats[`${sub}-${n}`] ??= { recent: [], total: 0, correct: 0, rounds: 0 };
@@ -59,8 +63,13 @@ export function passed(sub, n) {
   return r.length >= WINDOW && r.reduce((a, b) => a + b, 0) / r.length > PASS_RATE;
 }
 /** 조건이 되면 다음 단계를 열고 그 번호를 돌려준다. 한번 열린 단계는 닫히지 않는다. */
-export function tryUnlock(sub, n) {
-  if (n === state.unlocked[sub] && n < STAGES && passed(sub, n)) { state.unlocked[sub] = n + 1; save(); return n + 1; }
+export const partOf = (sub, n) => state.parts[`${sub}-${n}`] || 0;
+export function finishPart(sub, n, part) {
+  if (part != null && part === partOf(sub, n)) { state.parts[`${sub}-${n}`] = part + 1; save(); }
+}
+/** total: 그 단계의 배우기 묶음 수. 모두 배워야 다음 단계가 열린다. */
+export function tryUnlock(sub, n, total = 0) {
+  if (partOf(sub, n) >= total && n === state.unlocked[sub] && n < STAGES && passed(sub, n)) { state.unlocked[sub] = n + 1; save(); return n + 1; }
   return 0;
 }
 /** 주머니에서 하나씩 꺼내기: 모든 글자·낱말이 한 번씩 나온 뒤에 다시 섞는다 */

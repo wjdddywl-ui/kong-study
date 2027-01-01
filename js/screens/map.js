@@ -1,8 +1,9 @@
-import { say } from '../speech.js';
-import { state, stat, STAGES } from '../store.js';
-import { subjects } from '../subjects/index.js';
+import { say, K } from '../speech.js';
+import { state, partOf, STAGES } from '../store.js';
+import { subjects, lessonsOf } from '../subjects/index.js';
 import { kong } from '../character.js';
 export const ICON = {
+  book: '<svg viewBox="0 0 100 100"><path d="M50 26C40 16 24 15 12 19V77C24 73 40 74 50 84 60 74 76 73 88 77V19C76 15 60 16 50 26V84" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round"/></svg>',
   home: '<svg viewBox="0 0 100 100"><path d="M14 50L50 18 86 50M25 46V82H75V46" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   speak: '<svg viewBox="0 0 100 100"><path d="M14 38H32L54 20V80L32 62H14Z" fill="currentColor" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M68 36Q78 50 68 64M80 24Q98 50 80 76" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></svg>',
   next: '<svg viewBox="0 0 100 100"><path d="M18 50H80M54 22L82 50 54 78" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -13,18 +14,19 @@ export const ICON = {
 export function map(root, { sub, opened }, go) {
   const S = subjects[sub], open = state.unlocked[sub];
   root.classList.add(sub);
-  root.innerHTML = `<header><button class="round homebtn" aria-label="홈으로">${ICON.home}</button><h2>${S.name}</h2><span></span></header>
+  root.innerHTML = `<header><button class="round homebtn" aria-label="홈으로">${ICON.home}</button><h2>${S.name}</h2><button class="round boardbtn" aria-label="${S.name} 판 보기">${{ hangul: '가', english: 'Aa', math: '100' }[sub]}</button></header>
     <ol class="path">${S.stages.map((s, i) => {
-    const n = i + 1, lock = n > open, r = Math.min(3, stat(sub, n).rounds);
-    return `<li class="${lock ? 'locked' : ''} ${n === open ? 'now' : ''}"><button data-n="${n}" aria-label="${n}단계 ${s.title}${lock ? ' 잠김' : ''}"><em>${n}</em><span class="ic ${s.icon.length > 3 ? 'long' : ''}">${s.icon}</span>${lock ? `<span class="lock">${ICON.lock}</span>` : `<span class="dots">${'★'.repeat(r)}<i>${'★'.repeat(3 - r)}</i></span>`}</button>${n === open ? `<div class="here">${kong()}</div>` : ''}</li>`;
+    const n = i + 1, lock = n > open, total = lessonsOf(sub, n).length, r = Math.min(total, partOf(sub, n));
+    return `<li class="${lock ? 'locked' : ''} ${n === open ? 'now' : ''}"><button data-n="${n}" aria-label="${n}단계 ${s.title}${lock ? ' 잠김' : ''}"><em>${n}</em><span class="ic ${s.icon.length > 3 ? 'long' : ''}">${s.icon}</span>${lock ? `<span class="lock">${ICON.lock}</span>` : `<span class="dots">${'★'.repeat(r)}<i>${'★'.repeat(total - r)}</i></span>`}</button>${n === open ? `<div class="here">${kong()}</div>` : ''}</li>`;
   }).join('')}</ol>`;
   root.querySelector('.homebtn').onclick = () => go('home');
+  root.querySelector('.boardbtn').onclick = () => go('letters', { sub });
   root.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
     const n = +b.dataset.n;
-    if (n <= open) return go('play', { sub, stage: n });
+    if (n <= open) return go('stage', { sub, stage: n });
     b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
-    say('아직 잠겨 있어. 반짝이는 단계를 먼저 해 보자!');
+    say(K('아직 잠겨 있어. 반짝이는 단계를 먼저 해 보자!'));
   });
-  if (opened) say(`${opened}단계가 열렸어! 눌러 볼까?`);
-  else say([`${S.name} 놀이!`, open < STAGES || open === 1 ? '반짝이는 동그라미를 눌러 봐.' : '하고 싶은 단계를 눌러 봐.']);
+  if (opened) say(K(`${opened}단계가 열렸어! 눌러 볼까?`), null, { lead: 700 });
+  else say([K(`${S.name} 나라에 왔어!`), K(open < STAGES ? '반짝이는 동그라미를 눌러 봐.' : '하고 싶은 단계를 눌러 봐.')], null, { lead: 700 });
 }

@@ -2,15 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { subjects, makeRound } from '../js/subjects/index.js';
+import { subjects, makeRound, lessonsOf } from '../js/subjects/index.js';
 import { STROKES } from '../js/trace.js';
 import { CONS, VOWS, WORDS3, WORDS4 } from '../js/subjects/hangul.js';
 import { decompose, josa, sino } from '../js/util.js';
 import * as store from '../js/store.js';
 
 for (const sub of store.SUBJECTS) for (let n = 1; n <= 6; n++) test(`${sub} ${n}단계`, () => {
+  const total = lessonsOf(sub, n).length;
   for (let r = 0; r < 600; r++) {
-    const qs = makeRound(sub, n);
+    const part = r % (total + 1) === total ? null : r % (total + 1), qs = makeRound(sub, n, part);
     assert.equal(qs.length, 5);
     assert.equal(new Set(qs.map(q => q.key)).size, 5, '한 판에 같은 문제가 없어야 함');
     assert.equal(qs.filter(q => q.isReview).length, n > 1 ? 1 : 0);
@@ -22,6 +23,11 @@ for (const sub of store.SUBJECTS) for (let n = 1; n <= 6; n++) test(`${sub} ${n}
         assert.ok(q.choices.length >= 3 && q.choices.length <= 4, at);
         assert.ok(q.answer >= 0, at);
         assert.equal(new Set(q.choices.map(c => c.id)).size, q.choices.length, at);
+        for (const c of q.choices) if (c !== q.choices[q.answer]) {       // 틀렸을 때 설명이 제대로 나오는지
+          assert.ok(q.why, at);
+          const w = JSON.stringify(q.why(c));
+          assert.ok(!/undefined|NaN|null|"say":\[\]/.test(w), `${q.key} ${w}`);
+        }
         if (q.sayChoices) assert.ok(q.choices.every(c => c.say), at);
       } else if (q.type === 'tiles') {
         const left = [...q.tiles];
@@ -48,6 +54,20 @@ test('한글 단계별 글자 범위', () => {
   for (const [c] of [...CONS, ...VOWS]) assert.ok(STROKES[c], c);
   for (const [c, , w] of [...CONS, ...VOWS]) if (w) assert.ok(decompose(w[0]).includes(c), w);
 });
+test('배우기 장면', () => {
+  for (const sub of store.SUBJECTS) for (let n = 1; n <= 6; n++) for (const p of lessonsOf(sub, n)) {
+    assert.ok(p.icon && p.slides.length, `${sub} ${n}`);
+    for (const s of p.slides) {
+      assert.ok(!/undefined|NaN/.test(s.art + JSON.stringify(s.say)), s.art);
+      const keys = new Set([...s.art.matchAll(/data-k="([^"]+)"/g)].map(m => m[1]));
+      for (const x of s.say) { assert.ok(x.ko || x.en); if (x.k != null) assert.ok(keys.has(String(x.k)), `${sub}${n} ${x.k}`); }
+      for (const k of keys) assert.ok(s.say.some(x => String(x.k) === k), `${sub}${n} 눌러도 소리 없는 카드 ${k}`);
+    }
+  }
+});
+test('처음 묶음에서는 배운 글자만 나온다', () => {
+  for (let i = 0; i < 300; i++) for (const q of makeRound('hangul', 1, 0)) for (const c of q.choices || [{ id: q.letter }]) assert.ok('ㄱㄴㄷㄹㅁ'.includes(c.id), c.id);
+});
 test('조사와 수 읽기', () => {
   assert.equal(josa('곰', '이/가'), '곰이'); assert.equal(josa('사자', '이/가'), '사자가');
   assert.deepEqual([1, 10, 27, 100, 140].map(sino), ['일', '십', '이십칠', '백', '백사십']);
@@ -57,7 +77,9 @@ test('정답률 80%를 넘어야 다음 단계가 열린다', () => {
   for (let i = 0; i < 10; i++) store.record('math', 1, i >= 2);
   assert.equal(store.tryUnlock('math', 1), 0);          // 정확히 80%는 아직
   store.record('math', 1, true);
-  assert.equal(store.tryUnlock('math', 1), 2);          // 90%
+  assert.equal(store.tryUnlock('math', 1, 3), 0);       // 배우기를 다 끝내지 않음
+  for (let p = 0; p < 3; p++) store.finishPart('math', 1, p);
+  assert.equal(store.tryUnlock('math', 1, 3), 2);       // 90%
   for (let i = 0; i < 10; i++) store.record('math', 1, false);
   assert.equal(store.state.unlocked.math, 2);           // 다시 닫히지 않음
 });

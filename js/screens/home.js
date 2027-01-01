@@ -1,5 +1,5 @@
 import { el } from '../util.js';
-import { say, unlock } from '../speech.js';
+import { say, unlock, K } from '../speech.js';
 import { kong } from '../character.js';
 import { subjects } from '../subjects/index.js';
 import { state } from '../store.js';
@@ -7,7 +7,14 @@ import { state } from '../store.js';
 /** 첫 화면: 한 번 눌러야 iPad에서 소리가 나온다 */
 export function splash(root, _, go) {
   root.innerHTML = `<button class="start" aria-label="시작하기"><h1>콩이랑 놀자</h1>${kong()}<span class="playbtn"><svg viewBox="0 0 100 100"><path d="M34 22L80 50 34 78Z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/></svg></span></button>`;
-  root.firstElementChild.onclick = () => { unlock(); go('home', { hello: true }); };
+  // 첫 소리는 누른 순간에 바로 시작해야 iPad·iPhone이 허락한다. 인사를 마치면 홈으로 간다.
+  root.firstElementChild.onclick = async e => {
+    e.currentTarget.onclick = null;
+    unlock();
+    root.querySelector('.playbtn').classList.add('gone2');
+    root.querySelector('.kong').classList.add('happy');
+    if (await say(K('안녕! 나는 콩이야.'))) go('home', { hello: true });
+  };
 }
 
 export function home(root, { hello }, go) {
@@ -25,6 +32,6 @@ export function home(root, { hello }, go) {
   s.onpointerdown = () => { off(); s.classList.add('hold'); t = setTimeout(() => go('parent'), 2000); };
   s.onpointerup = s.onpointerleave = s.onpointercancel = off;
 
-  say(hello ? ['안녕! 나는 콩이야. 오늘은 무엇을 하고 놀까?'] : ['무엇을 하고 놀까?']);
+  say(K(hello ? '오늘은 무엇을 하고 놀까?' : '무엇을 하고 놀까?'), null, { lead: 700 });
   return off;
 }

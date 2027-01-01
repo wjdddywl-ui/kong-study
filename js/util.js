@@ -30,7 +30,8 @@ export function decompose(s) {
 /** josa('곰','이/가') → '곰이' : 받침 유무에 맞는 조사를 붙인다 */
 export function josa(word, pair) {
   const [withF, without] = pair.split('/');
-  return word + (decompose(word.at(-1))[2] ? withF : without);
+  const f = decompose(word.at(-1))[2];
+  return word + (f && !(withF === '으로' && f === 'ㄹ') ? withF : without);
 }
 /** 27 → '이십칠' */
 export function sino(n) {

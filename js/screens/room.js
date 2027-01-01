@@ -1,8 +1,9 @@
-import { say, sfx } from '../speech.js';
+import { say as talk, sfx, K } from '../speech.js';
 import { state, save } from '../store.js';
 import { kong, feed, formOf, FORMS, ITEMS, itemIcon, owned } from '../character.js';
 import { ICON } from './map.js';
 
+const say = (t, o) => talk([t].flat().map(K), null, o);
 /** 콩이 방: 옷 입히기와 얼마나 자랐는지 보기 */
 export function room(root, _, go) {
   const f = feed();      // 판을 끝내지 않고 나왔을 때 남은 별도 여기서 먹는다
@@ -29,5 +30,5 @@ export function room(root, _, go) {
   pet.onclick = () => { sfx.good(); paint('happy'); say(form ? '삐약삐약! 간지러워!' : '톡톡! 별을 먹으면 곧 태어날 거야!'); };
   paint(f.n ? 'happy' : '');
   const hello = form ? (owned().length ? '콩이 방이야! 옷을 골라 입혀 줘.' : '콩이 방이야! 별을 모으면 옷이 생겨.') : '별을 먹으면 알에서 태어날 거야!';
-  say([...(f.n ? ['냠냠, 별이 맛있다!'] : []), ...(f.grew ? ['와! 콩이가 쑥쑥 자랐어!'] : []), hello]);
+  say([...(f.n ? ['냠냠, 별이 맛있다!'] : []), ...(f.grew ? ['와! 콩이가 쑥쑥 자랐어!'] : []), hello], { lead: 700 });
 }

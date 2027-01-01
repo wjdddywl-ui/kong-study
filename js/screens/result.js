@@ -1,23 +1,26 @@
 import { el, wait } from '../util.js';
-import { say, sfx } from '../speech.js';
-import { stat, save, tryUnlock } from '../store.js';
+import { say, sfx, K } from '../speech.js';
+import { stat, save, tryUnlock, partOf, finishPart } from '../store.js';
+import { lessonsOf } from '../subjects/index.js';
 import { kong, feed, itemIcon, FORMS } from '../character.js';
 import { ICON } from './map.js';
 
-export function result(root, { sub, stage }, go) {
+export function result(root, { sub, stage, part = null }, go) {
   let alive = true;
   stat(sub, stage).rounds++; save();
-  const opened = tryUnlock(sub, stage), before = kong(), f = feed();
+  finishPart(sub, stage, part);
+  const total = lessonsOf(sub, stage).length, left = partOf(sub, stage) < total;
+  const opened = tryUnlock(sub, stage, total), before = kong(), f = feed();
   root.innerHTML = `<div class="party" aria-hidden="true"></div><div class="stagebox"><div class="kongbox">${before}</div><div class="gift"></div></div>
     <div class="meal">${'<span>⭐</span>'.repeat(Math.min(f.n, 10))}</div>
     <div class="actions" hidden><button class="bigbtn again" aria-label="한 번 더">${ICON.again}</button><button class="bigbtn gomap ${opened ? 'glow' : ''}" aria-label="단계 지도로">${opened ? `<b>${opened}</b>` : ''}${ICON.next}</button><button class="bigbtn gohome" aria-label="홈으로">${ICON.home}</button></div>`;
   const box = root.querySelector('.kongbox'), gift = root.querySelector('.gift'), acts = root.querySelector('.actions');
-  root.querySelector('.again').onclick = () => go('play', { sub, stage });
-  root.querySelector('.gomap').onclick = () => go('map', { sub, opened });
+  root.querySelector('.again').onclick = () => go('play', { sub, stage, part });
+  root.querySelector('.gomap').onclick = () => opened ? go('map', { sub, opened }) : go('stage', { sub, stage });
   root.querySelector('.gohome').onclick = () => go('home');
   (async () => {
-    say(['다섯 문제를 다 풀었어! 별을 냠냠 먹을게.']);
-    await wait(700);
+    say(K('다섯 문제를 다 풀었어! 별을 냠냠 먹을게.'), null, { lead: 600 });
+    await wait(1500);
     for (const s of root.querySelectorAll('.meal span')) { if (!alive) return; s.classList.add('fly'); await wait(330); sfx.eat(); }
     await wait(300);
     if (!alive) return;
@@ -31,7 +34,8 @@ export function result(root, { sub, stage }, go) {
     if (f.grew) talk.push(f.grew === 1 ? '와! 알에서 콩이가 태어났어!' : `와! 콩이가 쑥쑥 자라서 ${FORMS[f.grew].name}가 됐어!`);
     for (const it of f.items) { gift.append(el(`<span>${itemIcon(it)}</span>`)); talk.push(`선물이야! ${it.name}!`); }
     if (opened) talk.push(`${opened}단계가 열렸어!`);
-    say(talk);
+    if (!opened && left) talk.push('다음에는 새로운 것을 배워 보자!');
+    say(talk.map(K), null, { lead: 500 });
   })();
   return () => { alive = false; };
 }

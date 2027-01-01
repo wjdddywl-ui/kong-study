@@ -9,21 +9,24 @@ const PREFER = { 'ko-KR': ['yuna', '유나'], 'en-US': ['samantha', 'ava', 'alli
 const norm = l => l.replace('_', '-').toLowerCase();
 export const voices = lang => (synth?.getVoices() || []).filter(v => norm(v.lang) === lang.toLowerCase());
 function voice(lang) {
-  const all = voices(lang);
+  const all = voices(lang), mine = all.find(v => v.voiceURI === state.voice[lang]);
+  if (mine) return mine;            // 부모 메뉴에서 고른 목소리
   for (const name of PREFER[lang]) {
     const m = all.filter(v => v.name.toLowerCase().includes(name));
     if (m.length) return m.find(v => /premium|enhanced|고품질|향상/i.test(v.name + v.voiceURI)) || m[0];
   }
   return null;
 }
-synth?.addEventListener?.('voiceschanged', () => {});
 synth?.getVoices();
 
-function speakOne(text, lang) {
+function speakOne(text, lang, kong) {
   if (!synth || !text) return wait(200);
+  // 대문자 한 글자는 'Capital A'라고 읽어서 소문자로 바꿔 읽힌다
+  if (/^[A-Z]$/.test(text)) text = text.toLowerCase();
   return new Promise(done => {
     const u = current = new SpeechSynthesisUtterance(text);
-    u.lang = lang; u.rate = state.rate; u.pitch = 1.1;
+    u.lang = lang; u.rate = kong ? Math.min(1.2, state.rate * 1.08) : state.rate;
+    u.pitch = kong ? 1.75 : 1;      // 콩이는 높고 귀여운 목소리, 선생님은 차분한 목소리
     const v = voice(lang); if (v) u.voice = v;
     let waited = 0;
     const step = 1200 + text.length * 260;
@@ -37,22 +40,30 @@ function speakOne(text, lang) {
 }
 export function hush() { token++; synth?.cancel(); }
 
-/** say('안녕') / say(['잘 들어 봐', {en:'apple'}]) — 새로 말하면 앞의 말은 멈춘다. 끝까지 말하면 true */
-export async function say(segs, onSeg) {
+/** say('안녕') / say(['잘 들어 봐', {en:'apple'}]) — 새로 말하면 앞의 말은 멈춘다. 끝까지 말하면 true.
+ *  lead: 말하기 전에 쉬는 시간(화면이 바뀐 것을 먼저 보게) */
+export async function say(segs, onSeg, { lead = 0 } = {}) {
   const busy = synth && (synth.speaking || synth.pending);
   hush();
   const my = token;
   if (busy) await wait(80);       // cancel 직후 speak가 무시되는 Safari 문제 방지
+  if (lead) await wait(lead);
+  let first = true;
   for (const s of [segs].flat()) {
+    if (!first) await wait(320);    // 문장 사이에 한 박자 쉬기
+    first = false;
     if (my !== token) return false;
     onSeg?.(s);
     if (typeof s === 'string') await speakOne(s, 'ko-KR');
-    else await speakOne(s.en ?? s.ko, s.en ? 'en-US' : 'ko-KR');
+    else await speakOne(s.en ?? s.ko, s.en ? 'en-US' : 'ko-KR', s.kong);
   }
   if (my !== token) return false;
   onSeg?.(null);
   return true;
 }
+
+/** 콩이가 하는 말 */
+export const K = t => ({ ko: t, kong: true });
 
 // ---- 효과음 (파일 없이 직접 소리를 만든다) ----
 let ac;
