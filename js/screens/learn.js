@@ -26,9 +26,24 @@ function wireMaker(box, m, made) {
   paint();
 }
 
+/** 눌러 보는 놀이: 누를 때마다 그림이 바뀌고 수를 읽는다. 다 하면 마무리 말까지 듣고 끝난다 */
+function wireAct(box, game, ended) {
+  const paint = () => {
+    box.innerHTML = game.html();
+    box.querySelectorAll('[data-t]').forEach(b => b.onclick = e => {
+      e.stopPropagation(); sfx.tap();
+      const was = game.done, words = game.tap(b.dataset.t);
+      paint();
+      if (!game.done) return words.length && say(words);
+      say(was && words.length ? words : [...words, ...game.finale]).then(ok => ok && ended());
+    });
+  };
+  paint();
+}
+
 export function learn(root, { sub, stage, part }, go) {
   const slides = lessonsOf(sub, stage)[part].slides;
-  let i = 0, alive = true, busy = false, count = 0;
+  let i = 0, alive = true, busy = false, count = 0, game = null;
   const ready = new Set(partOf(sub, stage) > part ? slides.keys() : []);      // 다 본 장면
   root.classList.add(sub);
   root.innerHTML = `<header>${NAV()}<div class="pages" aria-hidden="true">${slides.map(() => '<i></i>').join('')}</div><button class="round speak" aria-label="다시 듣기">${ICON.speak}</button></header>
@@ -40,19 +55,22 @@ export function learn(root, { sub, stage, part }, go) {
   const finish = at => { if (!alive) return; ready.add(at); if (at === i) paintNext(); };
   const cardsLeft = () => [...box.querySelectorAll('button.lc:not(.heard)')];
   // 눌러 볼 것이 있는 장면은 다 눌러야 하고, 없는 장면은 설명을 끝까지 들으면 된다
-  const byTap = () => slides[i].maker || slides[i].need || box.querySelector('button.lc');
-  const tell = async lead => { const at = i; if (await say(slides[i].say.filter(s => !s.quiet), lit, { lead }) && at === i && !byTap()) finish(at); };
+  const byTap = () => slides[i].maker || slides[i].act || slides[i].need || box.querySelector('button.lc');
+  const tell = async lead => { const at = i; if (game?.done) { if (await say(game.finale) && at === i) finish(at); return; } if (await say(slides[i].say.filter(s => !s.quiet), lit, { lead }) && at === i && !byTap()) finish(at); };
   const notYet = () => {
     next.classList.remove('shake'); void next.offsetWidth; next.classList.add('shake');
-    const left = cardsLeft();
+    if (game?.done) return tell(0);
+    const left = slides[i].act ? [...box.querySelectorAll(box.querySelector('.opt') ? '.opt' : '.todo')] : cardsLeft();
     left.forEach(c => { c.classList.remove('callme'); void c.offsetWidth; c.classList.add('callme'); });
-    say(slides[i].maker ? '글자를 세 개 만들어 보자!' : slides[i].need ? '숫자를 열 개 눌러 보자!' : left.length ? '아직 안 들어 본 카드가 있어. 반짝이는 카드를 눌러 봐!' : '끝까지 들어 보자!')
+    say(slides[i].act ? '반짝이는 것을 눌러 봐!' : slides[i].maker ? '글자를 세 개 만들어 보자!' : slides[i].need ? '숫자를 열 개 눌러 보자!' : left.length ? '아직 안 들어 본 카드가 있어. 반짝이는 카드를 눌러 봐!' : '끝까지 들어 보자!')
       .then(ok => { if (ok && alive && !byTap()) tell(0); });
   };
   function show() {
     box.className = 'slide';
     box.innerHTML = slides[i].maker ? makerHTML(slides[i].maker) : slides[i].art;
     const at = i; count = 0;
+    game = slides[i].act?.make() || null;
+    if (game) wireAct(box, game, () => finish(at));
     if (slides[i].maker) wireMaker(box, slides[i].maker, () => { if (++count >= 3) finish(at); });
     root.querySelectorAll('.pages i').forEach((p, k) => p.classList.toggle('on', k <= i));
     prev.style.visibility = i ? '' : 'hidden';
@@ -69,7 +87,7 @@ export function learn(root, { sub, stage, part }, go) {
         if (slides[i].need ? box.querySelectorAll('.heard').length >= slides[i].need : byTap() && !cardsLeft().length) finish(at);
       });
     });
-    if (!tappable.length && !slides[i].maker) box.onclick = () => tell(0); else box.onclick = null;
+    if (!tappable.length && !slides[i].maker && !game) box.onclick = () => tell(0); else box.onclick = null;
     paintNext();
     tell(i ? 650 : 900);
   }

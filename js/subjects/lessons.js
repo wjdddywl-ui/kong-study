@@ -1,13 +1,14 @@
 // 배우기: 퀴즈를 풀기 전에 보고 듣는 그림 이야기.
 // lessons[과목][단계-1] = 묶음들, 묶음 = {icon, slides}, 장면 = {art, say}
-// tap은 누를 때만 나는 소리(설명에는 안 나옴). maker가 있으면 글자를 직접 만들어 보는 장면.
+// tap은 누를 때만 나는 소리(설명에는 안 나옴). maker가 있으면 글자를 직접 만들어 보는 장면, act가 있으면 직접 눌러 보는 수학 놀이(acts.js).
 // 말 속의 | 는 소리 파일을 나누는 마디(js/voice.js)
 // say의 k와 그림의 data-k가 같으면 말하는 동안 그 그림이 반짝이고, 누르면 그 말만 다시 들려준다.
 import { emo, josa, sino, range, compose, decompose, HOURS } from '../util.js';
 import { H1, H2, CONS, VOWS, WORDS3, WORDS4, WORDS6, byLetter } from './hangul.js';
 import { E1, E2, PHON, LETTER_WORD, VOCAB, CATS, TALK } from './english.js';
 import { SHAPES, SHAPE_INFO } from './math.js';
-import { num, eq, things, frames, blocks, bond, clock, coin, shape, tapBoard } from '../visuals.js';
+import { count, eat, pads, tenframe, split, choose, turnClock, walk } from './acts.js';
+import { num, eq, things, frames, blocks, bond, clock, coin, shape, tapBoard, piece } from '../visuals.js';
 
 const ko = (t, k) => ({ ko: t, k }), en = (t, k) => ({ en: t, k });
 /** 눌렀을 때만 나는 소리 */
@@ -151,71 +152,72 @@ const english = [english1, english2, english3,
 
 // ================= 수학 =================
 const numCard = (k, n) => card(k, blocks(n), String(n));
-const step = (a, op, b, r, art, ...say) => S(art + eq(a, op, b, '=', r), ...say);
+/** 직접 눌러 보는 장면. words는 누를 때만 나는 말 */
+const A = (act, ...say) => ({ art: '', act, say: [...say.flat(), ...act.words.map(w => tap(w))] });
 const unit = (...e) => `<span class="units">${[0, 1, 2].map(i => `<span data-k="u${i}">${e.map(x => emo(x)).join('')}</span>`).join('')}</span>`;
 const time = (h, m) => S(clock(h, m), ko(m ? '긴 바늘이 육에 있으면, 삼십 분이야.' : '긴 바늘이 십이에 있으면, 딱 몇 시야.'), ko(m ? `짧은 바늘은 ${josa(sino(h), '을/를')} 지나고 있어.` : `짧은 바늘이 ${josa(sino(h), '을/를')} 가리켜.`), ko(`${HOURS[h]} 시${m ? ' 삼십 분' : ''}!`));
+const pick = (e, n) => [emo(e), n];
 const math = [
   [{ icon: '27', slides: [
-    S(cards([numCard('a', 1), numCard('b', 10)]), ko('초록 조각 하나는 일.', 'a'), ko('열 개를 모으면, 주황 막대 하나. 십이야.', 'b')),
+    A(count({ groups: [[piece(), 10]], op: '', after: `<div class="lrow">${blocks(10)}${num(10)}</div>`, finale: ['열 개를 모으면, 주황 막대 하나. 십이야.'] }), ko('초록 조각을 하나씩 눌러서, 세어 봐!')),
     S(cards([numCard('a', 10), numCard('b', 20), numCard('c', 30), numCard('d', 50)]), ko('막대가 늘어나면, 십씩 커져.'), ko('십.', 'a'), ko('이십.', 'b'), ko('삼십.', 'c'), ko('오십.', 'd')),
-    S(row(numCard('a', 20), plus, numCard('b', 7), equals, numCard('c', 27)), ko('막대 두 개는 이십.', 'a'), ko('조각 일곱 개는 칠.', 'b'), ko('합치면 이십칠!', 'c')),
+    A(pads({ start: 0, pads: [[10, 2], [1, 7]], finale: ['막대 두 개와 조각 일곱 개. 합치면 이십칠!'] }), ko('이십칠을 만들어 보자. 막대와 조각을 눌러 봐!')),
     S(cards([numCard('a', 27), numCard('b', 72)]), ko('앞의 수는 막대, 뒤의 수는 조각이야. 그래서 이 둘은 서로 달라.'), ko('이십칠.', 'a'), ko('칠십이.', 'b')),
   ] }, { icon: '▦', slides: [
     { ...S(tapBoard(), ko('일부터 백까지, 수가 모두 사는 숫자판이야.'), ko('옆으로 한 칸 가면 하나 커지고, 아래로 한 칸 가면 십이 커져.'), ko('궁금한 숫자를 눌러 봐!'), range(1, 100).map(n => tap(`${sino(n)}.`, n))), need: 10 },
-    S(`<span class="seq"><b data-k="a">34</b><i>→</i><b data-k="b">35</b><i>→</i><b data-k="c">36</b></span>`, ko('옆으로 가 보자.'), ko('삼십사.', 'a'), ko('삼십오.', 'b'), ko('삼십육.', 'c')),
+    A(walk({ start: 34, right: 3, down: 2, finale: ['옆으로 가면 하나씩, 아래로 가면 십씩 커졌지?'] }), ko('화살표를 눌러서, 숫자판을 걸어 보자.')),
   ] }, { icon: '+10', slides: [
-    S(`<span class="seq">${[10, 20, 30, 40, 50].map(n => `<b data-k="${n}">${n}</b>`).join('<i>→</i>')}</span>`, ko('십씩 폴짝폴짝 뛰어 보자.'), [10, 20, 30, 40, 50].map(n => ko(sino(n) + '.', n))),
-    S(cards([numCard('a', 23), numCard('b', 33), numCard('c', 43)]), ko('막대만 하나씩 늘어나. 뒤의 수는 그대로야.'), ko('이십삼.', 'a'), ko('삼십삼.', 'b'), ko('사십삼.', 'c')),
+    A(pads({ start: 10, pads: [[10, 4]], finale: ['십, 이십, 삼십, 사십, 오십! 십씩 뛰어 세었어.'] }), ko('십씩 폴짝폴짝 뛰어 보자.'), ko('막대를 눌러 봐!')),
+    A(pads({ start: 23, pads: [[10, 3]], finale: ['막대만 하나씩 늘어나. 뒤의 수는 그대로야.'] }), ko('이번에는 이십삼부터 뛰어 보자.'), ko('막대를 눌러 봐!')),
   ] }],
   [{ icon: '🍎+', slides: [
-    S(`<span class="row"><span data-k="a">${things('🍎', 3)}</span><i class="op">+</i><span data-k="b">${things('🍎', 2)}</span></span>`, ko('사과가 세 개 있었어.', 'a'), ko('두 개가 더 왔어.', 'b'), ko('모두 모아서 세어 보자. 하나, 둘, 셋, 넷, 다섯.')),
-    step(3, '+', 2, 5, things('🍎', 5), ko('이것을 더하기라고 해.'), ko('삼 더하기 이는 오!')),
-    step(4, '+', 3, 7, `<span class="row">${things('🐟', 4)}<i class="op">+</i>${things('🐟', 3)}</span>`, ko('넷에서 시작해서 세 번 더 세면 쉬워.'), ko('넷. 다섯, 여섯, 일곱.'), ko('사 더하기 삼은 칠!')),
+    A(count({ groups: [pick('🍎', 3), pick('🍎', 2)], e: [3, '+', 2, '=', 5], finale: ['모두 다섯 개! 이렇게 모으는 것을, 더하기라고 해.', '삼 더하기 이는 오!'] }), ko('사과가 세 개 있었는데, 두 개가 더 왔어.'), ko('하나씩 눌러서, 모두 세어 봐!')),
+    A(count({ groups: [pick('🐟', 4), pick('🐟', 3)], from: 4, e: [4, '+', 3, '=', 7], finale: ['사 더하기 삼은 칠!'] }), ko('네 마리는 벌써 세었어.'), ko('넷에서 이어서, 남은 물고기를 눌러 봐!')),
+    A(count({ groups: [pick('🍓', 5), pick('🍓', 4)], from: 5, e: [5, '+', 4, '=', 9], finale: ['오 더하기 사는 구! 이어서 세면 더 쉬워.'] }), ko('딸기 다섯 개는 벌써 세었어.'), ko('다섯에서 이어서, 남은 딸기를 눌러 봐!')),
   ] }, { icon: '🍪−', slides: [
-    S(things('🍪', 5), ko('쿠키가 다섯 개 있었어.')),
-    step(5, '−', 2, 3, things('🍪', 5, 2), ko('두 개를 먹었어. 이제 몇 개 남았을까?'), ko('하나, 둘, 셋.'), ko('오 빼기 이는 삼! 없어지는 것이 빼기야.')),
-    step(4, '−', 4, 0, things('🍪', 4, 4), ko('모두 먹으면, 하나도 안 남아. 이것을 영이라고 해.'), ko('사 빼기 사는 영!')),
+    A(eat({ html: emo('🍪'), n: 5, gone: 2, e: [5, '−', 2, '=', 3], finale: ['오 빼기 이는 삼! 없어지는 것이 빼기야.'] }), ko('쿠키가 다섯 개 있었어.'), ko('두 개를 눌러서, 맛있게 먹어 보자!')),
+    A(eat({ html: emo('🍇'), n: 7, gone: 3, e: [7, '−', 3, '=', 4], finale: ['칠 빼기 삼은 사!'] }), ko('포도가 일곱 개 있었어.'), ko('세 개를 눌러서, 맛있게 먹어 보자!')),
+    A(eat({ html: emo('🍪'), n: 4, gone: 4, e: [4, '−', 4, '=', 0], finale: ['모두 먹으면, 하나도 안 남아. 이것을 영이라고 해.', '사 빼기 사는 영!'] }), ko('이번에는 쿠키 네 개를, 모두 먹어 보자!')),
   ] }],
   [{ icon: '↕', slides: [
-    S(cards([numCard('a', 34), numCard('b', 52)]), ko('어느 쪽이 더 클까? 막대가 몇 개인지 먼저 봐.'), ko('막대 세 개.', 'a'), ko('막대 다섯 개. 그래서 오십이가 더 커!', 'b')),
-    S(cards([numCard('a', 43), numCard('b', 46)]), ko('막대가 똑같으면, 조각을 세어 봐.'), ko('조각 세 개.', 'a'), ko('조각 여섯 개. 사십육이 더 커!', 'b')),
+    A(choose({ opts: [blocks(34) + num(34), blocks(52) + num(52)], ans: 1, no: '막대가 몇 개인지 다시 봐. 막대가 더 많은 쪽이 커.', finale: ['맞아! 막대 다섯 개가 더 많아. 그래서 오십이가 더 커!'] }), ko('어느 쪽이 더 클까? 막대가 몇 개인지 먼저 봐.'), ko('더 큰 쪽을 눌러 봐!')),
+    A(choose({ opts: [blocks(46) + num(46), blocks(43) + num(43)], ans: 0, no: '막대는 똑같아. 초록 조각을 세어 봐.', finale: ['맞아! 막대가 똑같으면 조각을 봐. 사십육이 더 커!'] }), ko('막대가 똑같으면, 조각을 세어 봐.'), ko('더 큰 쪽을 눌러 봐!')),
   ] }, { icon: '⋀', slides: [
-    S(frames(5) + bond(5, 3, 2), ko('다섯을 둘로 나눠 보자.'), ko('셋과 둘. 이것을 가르기라고 해.')),
-    S(frames(3, 2) + bond(5, 3, 2), ko('거꾸로, 셋과 둘을 모으면 다시 다섯. 이것은 모으기야.')),
-    S(frames(4, 3) + bond(7, 4, 3), ko('넷과 셋을 모으면, 일곱!')),
+    A(split({ n: 5, finale: ['다섯을 둘로 나누었어! 이것을 가르기라고 해.'] }), ko('동그라미를 누르면, 파란색으로 바뀌어.'), ko('다섯을 둘로 갈라 봐!')),
+    A(split({ n: 7, finale: ['일곱도 여러 가지로 가를 수 있어!'] }), ko('이번에는 일곱을 둘로 갈라 봐!')),
+    A(count({ groups: [['<i class="ball pink"></i>', 4], ['<i class="ball blue"></i>', 3]], after: bond(7, 4, 3), finale: ['넷과 셋을 모으면, 일곱! 이것은 모으기야.'] }), ko('거꾸로, 넷과 셋을 모아 보자.'), ko('하나씩 눌러서, 모두 세어 봐!')),
   ] }, { icon: '10', slides: [
-    S(frames(7), ko('칸이 열 개 있어. 일곱 칸이 찼네.'), ko('빈칸은 몇 개일까? 하나, 둘, 셋.')),
-    S(frames(7, 3) + eq(7, '+', 3, '=', 10), ko('칠에 삼을 더하면, 꽉 차서 십!')),
+    A(tenframe({ a: 7, b: 3, e: [7, '+', 3, '=', 10], finale: ['칠에 삼을 더하면, 꽉 차서 십!'] }), ko('칸이 열 개 있어. 일곱 칸이 찼네.'), ko('빈칸을 눌러서, 가득 채워 봐!')),
+    A(tenframe({ a: 6, b: 4, e: [6, '+', 4, '=', 10], finale: ['육에 사를 더하면, 꽉 차서 십!'] }), ko('이번에는 여섯 칸이 찼어.'), ko('빈칸을 눌러서, 가득 채워 봐!')),
     S(`<div class="tens">${[[9, 1], [8, 2], [7, 3], [6, 4], [5, 5]].map(([a, b]) => `<button class="lc" data-k="${a}">${frames(a, b)}<small>${a} + ${b}</small></button>`).join('')}</div>`, ko('십을 만드는 짝꿍들이야.'), [[9, 1], [8, 2], [7, 3], [6, 4], [5, 5]].map(([a, b]) => ko(`${josa(sino(a), '과/와')} ${sino(b)}.`, a))),
   ] }],
   [{ icon: '8+5', slides: [
-    S(frames(8, 0, 0, 2), ko('팔 더하기 오를 해 보자. 먼저 여덟 칸이 찼어.'), ko('십이 되려면 두 개가 더 필요해.')),
-    S(frames(8, 2, 0, 2), ko('다섯에서 두 개를 먼저 주자. 그러면 십!')),
-    step(8, '+', 5, 13, frames(8, 5), ko('이제 남은 세 개를 더하면, 십삼!'), ko('십을 먼저 만들면 쉬워.')),
+    A(tenframe({ a: 8, b: 5, e: [8, '+', 5, '=', 13], mid: '꽉 차서 십이 됐어! 이제 남은 것을 더 놓자.', finale: ['십과 삼. 팔 더하기 오는 십삼!', '십을 먼저 만들면 쉬워.'] }), ko('팔 더하기 오를 해 보자. 먼저 여덟 칸이 찼어.'), ko('빈칸을 눌러서, 다섯 개를 더 놓아 봐!')),
+    A(tenframe({ a: 9, b: 3, e: [9, '+', 3, '=', 12], mid: '꽉 차서 십이 됐어! 이제 남은 것을 더 놓자.', finale: ['십과 이. 구 더하기 삼은 십이!'] }), ko('이번에는 구 더하기 삼이야.'), ko('빈칸을 눌러서, 세 개를 더 놓아 봐!')),
   ] }, { icon: '13−5', slides: [
-    S(frames(13), ko('십삼 빼기 오를 해 보자. 열 개와 세 개가 있어.')),
-    S(frames(13, 0, 3), ko('먼저 세 개를 빼면, 딱 십이 남아.')),
-    step(13, '−', 5, 8, frames(13, 0, 5), ko('다섯을 빼야 하니까, 두 개를 더 빼자.'), ko('남은 것은 여덟!')),
+    A(tenframe({ a: 13, b: -5, e: [13, '−', 5, '=', 8], mid: '딱 십이 남았어! 이제 두 개를 더 빼자.', finale: ['남은 것은 여덟! 십삼 빼기 오는 팔!'] }), ko('십삼 빼기 오를 해 보자. 열 개와 세 개가 있어.'), ko('동그라미를 눌러서, 다섯 개를 빼 봐!')),
+    A(tenframe({ a: 12, b: -4, e: [12, '−', 4, '=', 8], mid: '딱 십이 남았어! 이제 두 개를 더 빼자.', finale: ['남은 것은 여덟! 십이 빼기 사는 팔!'] }), ko('이번에는 십이 빼기 사야.'), ko('동그라미를 눌러서, 네 개를 빼 봐!')),
   ] }],
   [{ icon: '23+14', slides: [
-    S(row(blocks(23), plus, blocks(14, '#7CC8F0')), ko('이십삼 더하기 십사를 해 보자. 막대끼리, 조각끼리 모을 거야.')),
-    S(row(numCard('a', 30), plus, numCard('b', 7)), ko('막대끼리 모으면 세 개, 삼십.', 'a'), ko('조각끼리 모으면 일곱 개, 칠.', 'b')),
-    step(23, '+', 14, 37, blocks(37), ko('합치면 삼십칠!')),
-    step(28, '+', 15, 43, row(blocks(28), plus, blocks(15, '#7CC8F0')), ko('조각이 열 개가 넘으면, 막대 하나로 바꿔.'), ko('팔 더하기 오는 십삼. 막대 하나와 조각 세 개가 돼.'), ko('그래서 사십삼!')),
+    A(pads({ start: 23, pads: [[10, 1], [1, 4]], e: [23, '+', 14, '=', 37], finale: ['막대끼리, 조각끼리 모았어. 이십삼 더하기 십사는 삼십칠!'] }), ko('이십삼 더하기 십사를 해 보자.'), ko('십사는 막대 한 개와 조각 네 개야. 눌러서 더해 봐!')),
+    A(pads({ start: 28, pads: [[10, 1], [1, 5]], e: [28, '+', 15, '=', 43], finale: ['이십팔 더하기 십오는 사십삼!'] }), ko('이번에는 이십팔 더하기 십오야.'), ko('조각이 열 개가 되면 어떻게 될까? 눌러서 더해 봐!')),
   ] }, { icon: '37−14', slides: [
-    S(blocks(37), ko('삼십칠 빼기 십사를 해 보자.')),
-    step(37, '−', 10, 27, blocks(27), ko('먼저 막대 하나를 빼면, 이십칠.')),
-    step(27, '−', 4, 23, blocks(23), ko('그다음 조각 네 개를 빼면, 이십삼!')),
-    step(32, '−', 5, 27, blocks(32), ko('조각이 모자라면, 막대 하나를 조각 열 개로 바꿔서 빼.'), ko('삼십이 빼기 오는 이십칠!')),
+    A(pads({ start: 37, pads: [[-10, 1], [-1, 4]], e: [37, '−', 14, '=', 23], finale: ['삼십칠 빼기 십사는 이십삼!'] }), ko('삼십칠 빼기 십사를 해 보자.'), ko('막대 한 개와 조각 네 개를, 눌러서 빼 봐!')),
+    A(pads({ start: 32, pads: [[-1, 5]], e: [32, '−', 5, '=', 27], finale: ['삼십이 빼기 오는 이십칠!'] }), ko('이번에는 삼십이 빼기 오야.'), ko('조각이 모자라면 어떻게 될까? 눌러서 빼 봐!')),
   ] }],
   [{ icon: '🔺', slides: [S(cards(Object.keys(SHAPES).map((k, i) => card(k, shape(k, ['#FF8FA8', '#5FB4EA', '#FFC93C', '#6CC79A', '#B58BE0', '#FF9F6B'][i]), SHAPES[k])), 'six'), ko('모양 친구들을 만나 보자.'), Object.keys(SHAPES).map(k => ko(`${SHAPES[k]}. ${SHAPE_INFO[k]}`, k)))] },
   { icon: '🔁', slides: [
     S(unit('🍎', '🍌'), ko('똑같이 되풀이되는 묶음을 찾아보자.'), range(0, 2).map(i => ko('사과, 바나나.', 'u' + i)), ko('이런 것을 규칙이라고 해.')),
-    S(unit('⭐', '⭐', '🌸'), ko('이번 묶음은 그림이 세 개야.'), range(0, 2).map(i => ko('별, 별, 꽃.', 'u' + i)), ko('그다음은? 다시 별부터 시작해!')),
-  ] }, { icon: '⏰', slides: [S(clock(3, 0), ko('시계에는 바늘이 두 개 있어.'), ko('짧은 분홍 바늘은 시, 긴 파란 바늘은 분을 알려 줘.')), time(3, 0), time(7, 0), time(3, 30), time(9, 30)] },
+    A(choose({ top: ['🍎', '🍌', '🍎', '🍌', '🍎'].map(x => emo(x)).join(''), opts: [emo('🍎'), emo('🍌')], ans: 1, no: '처음부터 차례로 다시 봐. 사과 다음에는 무엇이 왔지?', finale: ['맞아! 사과 다음에는 바나나!'] }), ko('그다음에는 무엇이 올까? 눌러 봐!')),
+    A(choose({ top: ['⭐', '⭐', '🌸', '⭐', '⭐'].map(x => emo(x)).join(''), opts: [emo('🌸'), emo('⭐')], ans: 0, no: '처음부터 차례로 다시 봐. 별이 두 개 나온 다음에는 무엇이 왔지?', finale: ['맞아! 별, 별, 꽃이 되풀이돼.'] }), ko('이번 묶음은 그림이 세 개야.'), ko('그다음에는 무엇이 올까? 눌러 봐!')),
+  ] }, { icon: '⏰', slides: [S(clock(3, 0), ko('시계에는 바늘이 두 개 있어.'), ko('짧은 분홍 바늘은 시, 긴 파란 바늘은 분을 알려 줘.')), time(3, 0), time(3, 30),
+    A(turnClock({ h: 3, times: 5, finale: ['긴 바늘이 한 바퀴 돌면, 한 시간이 지나!'] }), ko('버튼을 누르면, 시계 바늘이 움직여. 돌려 봐!')),
+    A(choose({ opts: [clock(12, 35), clock(7, 0)], ans: 1, no: '짧은 분홍 바늘이 칠을 가리키는 시계를 찾아봐.', finale: ['맞아! 짧은 바늘이 칠, 긴 바늘이 십이. 일곱 시야!'] }), ko('일곱 시는 어느 시계일까? 눌러 봐!')),
+    A(choose({ opts: [clock(9, 30), clock(9, 0)], ans: 0, no: '긴 파란 바늘이 육을 가리키는 시계를 찾아봐.', finale: ['맞아! 긴 바늘이 육에 있으면 삼십 분. 아홉 시 삼십 분이야!'] }), ko('아홉 시 삼십 분은 어느 시계일까? 눌러 봐!'))] },
   { icon: '🪙', slides: [
-    S(cards([10, 50, 100].map(v => card(v, coin(v), `${v}원`))), ko('우리나라 동전을 보자.'), [10, 50, 100].map(v => ko(`${sino(v)} 원.`, v)), ko('십 원이 다섯 개 모이면, 오십 원과 같아.')),
-    S(`<span class="coins">${[50, 10, 10].map((v, i) => `<span data-k="c${i}">${coin(v)}</span>`).join('')}</span>`, ko('큰 동전부터 이어서 세면 쉬워.'), ko('오십.', 'c0'), ko('육십.', 'c1'), ko('칠십. 모두 칠십 원!', 'c2')),
+    S(cards([10, 50, 100].map(v => card(v, coin(v), `${v}원`))), ko('우리나라 동전을 보자.'), [10, 50, 100].map(v => ko(`${sino(v)} 원.`, v))),
+    A(count({ groups: [[coin(10), 5, 10]], op: '', after: coin(50), finale: ['십 원이 다섯 개 모이면, 오십 원과 같아.'] }), ko('십 원짜리 동전을 하나씩 눌러서, 세어 봐!')),
+    A(count({ groups: [[coin(50), 1, 50], [coin(10), 2, 10]], op: '', finale: ['모두 칠십 원!'] }), ko('큰 동전부터 이어서 세면 쉬워.'), ko('동전을 모두 눌러 봐!')),
   ] }],
 ];
 // '자, 오늘은...' 같은 여는 말을 맨 앞에 붙인다

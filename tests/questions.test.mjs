@@ -58,6 +58,19 @@ test('배우기 장면', () => {
   for (const sub of store.SUBJECTS) for (let n = 1; n <= 6; n++) for (const p of lessonsOf(sub, n)) {
     assert.ok(p.icon && p.slides.length, `${sub} ${n}`);
     for (const s of p.slides) {
+      if (s.act) {      // 아무렇게나 눌러도 끝나고, 나오는 말은 모두 소리 목록에 있다
+        for (let t = 0; t < 25; t++) {
+          const g = s.act.make(), words = new Set(s.act.words); let k = 0;
+          while (!g.done) {
+            assert.ok(k++ < 300, `${sub}${n} 끝나지 않는 놀이`);
+            const h = g.html(); assert.ok(!/undefined|NaN/.test(h), h); assert.ok(/ todo/.test(h), '누를 것이 없음');
+            const ids = [...h.matchAll(/data-t="(\d+)"/g)].map(m => m[1]);
+            for (const w of g.tap(ids[Math.floor(Math.random() * ids.length)])) assert.ok(words.has(w), w);
+          }
+          assert.ok(!/undefined|NaN/.test(g.html())); for (const w of g.finale) assert.ok(words.has(w), w);
+        }
+        continue;
+      }
       if (s.maker) { assert.ok(s.maker.c.length && s.maker.v.length); continue; }
       assert.ok(!/undefined|NaN/.test(s.art + JSON.stringify(s.say)), s.art);
       const keys = new Set([...s.art.matchAll(/data-k="([^"]+)"/g)].map(m => m[1]));

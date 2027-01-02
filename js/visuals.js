@@ -27,6 +27,9 @@ export function blocks(n, color = '#FFB84D') {
   for (let i = 0; i < o; i++) s += `<rect x="${x0 + Math.floor(i / 5) * 17}" y="${112 - i % 5 * 15}" width="13" height="12" rx="2" fill="#6CC79A"/>`;
   return svg(Math.max(30, x0 + Math.ceil(o / 5) * 17), 128, s, 'blocks');
 }
+/** 누르기 좋은 큰 낱개 조각과 막대 */
+export const piece = () => svg(100, 100, '<rect x="14" y="14" width="72" height="72" rx="14" fill="#6CC79A"/>', 'piece');
+export const rod = () => svg(100, 100, range(0, 9).map(k => `<rect x="41" y="${k * 10}" width="18" height="10" fill="#FFB84D" stroke="#fff" stroke-width="1.5"/>`).join(''), 'rod');
 /** 가르기·모으기 */
 export function bond(whole, a, b) {
   const c = (x, y, v, col) => `<circle cx="${x}" cy="${y}" r="36" fill="${v === '?' ? '#fff' : col}" stroke="${v === '?' ? '#E0607F' : '#fff'}" stroke-width="4" ${v === '?' ? 'stroke-dasharray="9 7"' : ''}/>
