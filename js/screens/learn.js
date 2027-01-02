@@ -1,4 +1,4 @@
-// 배우기: 그림을 보고 듣고 눌러 본다. 정답도 점수도 없다. 카드를 모두 들어 봐야 다음으로 넘어간다(이미 끝낸 책은 자유).
+// 배우기: 그림을 보고 듣고 눌러 본다. 정답도 점수도 없다. 카드를 모두 눌러 봐야 다음으로 넘어간다(이미 끝낸 책은 자유).
 import { say, sfx, hush, K } from '../speech.js';
 import { wait, compose } from '../util.js';
 import { byLetter } from '../subjects/hangul.js';
@@ -63,9 +63,9 @@ export function learn(root, { sub, stage, part }, go) {
       e.stopPropagation(); sfx.tap();
       const mine = slides[i].say.filter(s => String(s.k) === b.dataset.k), only = mine.filter(s => s.quiet);
       b.classList.remove('callme');
-      say(only.length ? only : mine, lit).then(ok => {      // 끝까지 들어야 들은 것으로 친다
+      b.classList.add('heard');      // 색은 누르자마자 바뀐다
+      say(only.length ? only : mine, lit).then(ok => {      // 다 누르고 마지막 소리가 끝나면 다음 버튼이 켜진다
         if (!ok || at !== i) return;
-        b.classList.add('heard');
         if (slides[i].need ? box.querySelectorAll('.heard').length >= slides[i].need : byTap() && !cardsLeft().length) finish(at);
       });
     });

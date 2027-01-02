@@ -8,3 +8,5 @@
 5. `python tools/voice/pack.py 목록.json 작업폴더 voice`
 
 목소리는 Supertone의 [Supertonic 3](https://github.com/supertone-inc/supertonic)로 만든 AI 합성 음성이며, 실제 사람의 녹음이 아닙니다. 모델 사용 조건은 그 저장소의 라이선스 안내를 따릅니다.
+
+`fixed/`에는 자동으로 만들면 끊기거나 뭉개지는 소리(치읓·키읔·티읕·피읖·히읗)를 따로 다듬어 두었습니다. 지읒·비읍처럼 자연스러운 이름의 뒷소리에 첫소리만 이어 붙인 것입니다.

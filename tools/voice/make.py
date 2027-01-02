@@ -82,6 +82,8 @@ def make_name(text):
     return best
 def make(key):
     lang, text = key.split('|', 1)
+    own = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixed', text + '.wav')
+    if os.path.exists(own): x, sr = sf.read(own, dtype='float32'); return 0, '손으로 고름', x, sr      # 따로 다듬어 둔 소리
     if text in LET: return make_name(text)
     say = spoken(text) if lang == 'ko' else (text if re.search(r'[.!?]$', text) else text + '.')
     want = phon(say); best = None; tries = [say, say, say.rstrip('.') + '!', say.rstrip('.,'), say]
