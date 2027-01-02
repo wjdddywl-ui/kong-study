@@ -36,7 +36,7 @@ const MORE = Object.fromEntries(`ㄱ 가방🎒 고양이🐱 기차🚂,ㄴ 나
   .split(',').map(x => { const [c, ...w] = x.trim().split(' '); return [c, w.map(t => t.match(/^([가-힣]+)(.+)$/u).slice(1))]; }));
 /** 글자 하나를 크게 만나는 장면: 큰 글자, 낱말 세 개, 다른 글자와 만난 소리 */
 const meet = c => {
-  const n = byLetter[c][1], isC = CONS.some(l => l[0] === c), syl = isC ? [...'ㅏㅓㅗㅜㅣ'].map(v => compose(c, v)) : [...'ㄱㄴㄷㅁㅂ'].map(x => compose(x, c)), w = MORE[c];
+  const n = byLetter[c][1], isC = CONS.some(l => l[0] === c), syl = isC ? [...'ㅏㅓㅗㅜㅣ'].map(v => compose(c, v)) : [...'ㄱㄴㄷㄹㅁ'].map(x => compose(x, c)), w = MORE[c];
   return S(`<div class="meet">${card('big', K(c), '', isC ? 'bigc' : 'bigc vowel')}${cards(w.map(([t, e], i) => card('w' + i, emo(e), `<u>${t[0]}</u>${t.slice(1)}`)))}</div>` + cards(syl.map((t, i) => card('s' + i, K(t))), 'syls'),
     ko(isC ? `이 글자는 ${josa(n, '이야/야')}.` : `이 글자는 ${josa(n, '이야/야')}. 입 모양을 보며 길게, ${n}.`, 'big'), tap(`${n}.`, 'big'),
     w.map(([t], i) => ko(`${t}.`, 'w' + i)), ko(isC ? `모두 ${josa(n, '으로/로')} 시작하는 낱말이야. 이제 하나씩 눌러 봐!` : `모두 ${n} 모음이 들어 있어. 이제 하나씩 눌러 봐!`), syl.map((t, i) => tap(`${t}.`, 's' + i)));
