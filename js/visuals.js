@@ -54,5 +54,6 @@ const SHAPE = {
 };
 export const shape = (k, color) => svg(100, 100, `<g fill="${color}" stroke="${color}" stroke-width="4" stroke-linejoin="round">${SHAPE[k]}</g>`, 'shape');
 /** 숫자판: start부터 rows줄, blank 자리는 ? */
+export const tapBoard = () => `<span class="board tapb">${range(1, 100).map(n => `<b role="button" data-k="${n}">${n}</b>`).join('')}</span>`;
 export const board = (start, rows, blank) =>
   `<span class="board">${range(start, start + rows * 10 - 1).map(n => n === blank ? '<b class="blank">?</b>' : `<b>${n}</b>`).join('')}</span>`;

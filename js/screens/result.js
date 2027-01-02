@@ -1,6 +1,6 @@
 import { el, wait } from '../util.js';
 import { say, sfx, K } from '../speech.js';
-import { stat, save, tryUnlock, partOf, finishPart } from '../store.js';
+import { state, stat, save, STAGES, tryUnlock, partOf, finishPart } from '../store.js';
 import { lessonsOf } from '../subjects/index.js';
 import { idol, feed, itemIcon, FORMS } from '../character.js';
 import { ICON } from './map.js';
@@ -36,6 +36,7 @@ export function result(root, { sub, stage, part = null }, go) {
     for (const it of f.items) { gift.append(el(`<span>${itemIcon(it)}</span>`)); talk.push(`선물이야! ${it.name}!`); }
     if (opened) talk.push(`${opened}단계가 열렸어!`);
     if (!opened && left) talk.push('다음에는 새로운 것을 배워 보자!');
+    else if (!opened && stage === state.unlocked[sub] && stage < STAGES) talk.push('별 여덟 개를 채우면, 다음 단계가 열려!');
     say(talk.map(K), null, { lead: 3200 });   // 노래가 끝난 다음에 말한다
   })();
   return () => { alive = false; };

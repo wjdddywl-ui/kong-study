@@ -46,7 +46,7 @@ export const others = (list, w, n) => {       // 묶음이 겹치지 않는 다�
 // ---- 틀렸을 때 바로잡아 주는 설명: {mine: 내가 고른 것, right: 찾는 것} ----
 const jcard = c => { const [, , w, e] = byLetter[c]; return `<span class="ko jamo">${c}</span>${e ? `<span class="cap2">${emo(e)} <span class="ko">${w}</span></span>` : ''}`; };
 const jname = c => byLetter[c][1];
-const jsay = c => byLetter[c][2] && SC.includes(c) ? `${byLetter[c][2]} 할 때, ${jname(c)}.` : `${jname(c)}.`;
+const jsay = c => byLetter[c][2] && SC.includes(c) ? `${byLetter[c][2]} 할 때,|${jname(c)}.` : `${jname(c)}.`;
 const NAME = { ...Object.fromEntries(LETTERS.map(l => [l[0], l[1]])), 'ㄲ': '쌍기역', 'ㄸ': '쌍디귿', 'ㅃ': '쌍비읍', 'ㅆ': '쌍시옷', 'ㅉ': '쌍지읒',
   'ㅐ': '애', 'ㅔ': '에', 'ㅖ': '예', 'ㅘ': '와', 'ㅙ': '왜', 'ㅚ': '외', 'ㅝ': '워', 'ㅟ': '위', 'ㅢ': '의' };
 export const parts = s => `<span class="eq small ko">${decompose(s).filter(Boolean).map(x => `<b>${x}</b>`).join('<i>+</i>')}<i>=</i><b>${s}</b></span>`;
@@ -82,13 +82,13 @@ function soundQ(part) {
   const known = learned(H1, part), c = draw('h1sound' + part, now(H1, part).filter(x => SC.includes(x))), [, name, w, e] = byLetter[c];
   return { key: 'sound' + c, say: [`${w}.`, `${josa(w, '은/는')} 어떤 글자로 시작할까요?`], note: '첫소리 글자를 골라요', show: emo(e, 'huge'),
     ...options(txt(c, 'jamo'), sample(CONS.filter(l => l[0] !== c && known.includes(l[0])), 2).map(l => txt(l[0], 'jamo'))),
-    after: [`${name}, ${w}!`],
+    after: [`${name},|${w}!`],
     why: x => ({ mine: { html: jcard(x.id), say: [`${josa(jname(x.id), '은/는')}, ${byLetter[x.id][2]}의 첫소리야.`] }, right: { html: jcard(c), say: [`${w}.`, `첫 글자가 ${w[0]}. ${josa(name, '으로/로')} 시작해.`] } }) };
 }
 function traceQ(part) {
   const c = draw('h1trace' + part, now(H1, part)), [, name, w, e] = byLetter[c];
   return { type: 'trace', key: 'trace' + c, letter: c, practice: true, side: e,
-    say: [`${josa(name, '을/를')} 손가락으로 따라 써 보세요.`, '노란 동그라미에서 시작해요.'], note: `‘${name}’ 따라 쓰기`, after: [w ? `${name}! ${w}!` : `${name}!`] };
+    say: [`${josa(name, '을/를')} 손가락으로 따라 써 보세요.`, '노란 동그라미에서 시작해요.'], note: `‘${name}’ 따라 쓰기`, after: [w ? `${name}!|${w}!` : `${name}!`] };
 }
 
 // ---- 2단계 ----

@@ -274,6 +274,12 @@ button.lc { position: relative; } button.lc::after { content: "🔊"; position: 
 .slide .stagev { flex: none; min-height: 150px; margin-bottom: 3vh; } button.made2 { font-weight: 800; }
 @media (orientation: portrait) { .meet { flex-direction: column; gap: 20px; } .famg .lc { min-width: 84px; } .fam { flex-direction: column; } }
 
+/* ---- 다음 단계까지 별, 다 봐야 넘어가기 ---- */
+.gauge { align-self: center; display: flex; align-items: center; gap: 6px; font-size: 40px; line-height: 1; margin-bottom: 18px; color: var(--deep); } .gauge i { font-style: normal; color: #D9CEC4; } .gauge i.on { color: var(--star); } .gauge span { width: 34px; margin-left: 8px; } .gauge span svg { width: 100%; display: block; } .gauge b { width: 56px; height: 56px; border-radius: 50%; background: #fff; border: 5px solid var(--main); display: grid; place-items: center; font-size: 28px; }
+.lfoot .nextbtn.wait { background: #D9CEC4; box-shadow: 0 6px 0 #C2B5A8; }
+.callme { animation: callme .6s ease-in-out 3; } @keyframes callme { 50% { transform: scale(1.06); box-shadow: 0 0 0 6px var(--star); } }
+.tapb b.lit { background: var(--star); } .tapb b.heard { background: #FFF3C4; } .tapb b:active { transform: scale(.92); } .open1 { font-size: 16px; }
+
 /* 아이폰 세로 (부모가 확인할 때). 아이패드에는 적용되지 않는다 */
 @media (orientation: portrait) and (max-width: 500px) {
   .screen { padding-left: 12px; padding-right: 12px; }
@@ -312,4 +318,5 @@ button.lc { position: relative; } button.lc::after { content: "🔊"; position: 
   .stagev { gap: 14px; min-height: 90px; } .stagev .eq { font-size: 50px; } .k-hangul { gap: 10px; } .k-hangul div { gap: 5px; } .k-hangul .key { width: 48px; height: 50px; font-size: 30px; border-radius: 13px; } .k-hangul .vow { width: 68px; } .k-hangul .fin { width: 46px; } .k-english { gap: 6px; } .k-english .key { height: 62px; font-size: 26px; border-radius: 13px; } .k-english small { font-size: 22px; margin-left: 2px; } .k-math { gap: 3px; } .k-math .key { height: 38px; font-size: 16px; border-width: 1px; }
   button.lc::after { font-size: 13px; line-height: 20px; width: 20px; height: 20px; top: -5px; right: -3px; } .fam { gap: 12px; } .famg { padding: 8px; border-radius: 22px; } .famg > small { font-size: 18px; } .famg > div { gap: 6px; margin-top: 4px; } .famg .lc { min-width: 45px; border-radius: 13px; box-shadow: 0 3px 0 var(--main); } .famg .lc b { font-size: 32px; }
   .meet { gap: 14px; } .meet .bigc { min-width: 140px; padding: 0 10px; } .lc.bigc b { font-size: 118px; line-height: 1.1; } .syls { gap: 6px; } .syls .lc { min-width: 66px; padding: 2px 6px; } .syls .lc b { font-size: 42px; } .hw .lc { min-width: 150px; } .lc.lpic { font-size: 84px; padding: 2px 18px; } .slide .stagev { min-height: 90px; }
+  .gauge { font-size: 27px; gap: 3px; } .gauge b { width: 44px; height: 44px; font-size: 22px; } .gauge span { width: 26px; } .slide .tapb { gap: 3px; } .slide .tapb b { padding: .42em 0 !important; }
 }

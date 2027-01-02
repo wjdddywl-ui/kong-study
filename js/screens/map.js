@@ -1,5 +1,5 @@
 import { say, K } from '../speech.js';
-import { state, partOf, STAGES } from '../store.js';
+import { state, partOf, tryUnlock, STAGES } from '../store.js';
 import { subjects, lessonsOf } from '../subjects/index.js';
 import { idol } from '../character.js';
 export const ICON = {
@@ -19,6 +19,8 @@ export function wireNav(root, go, back) {
 }
 
 export function map(root, { sub, opened }, go) {
+  // 조건을 이미 채웠는데 아직 안 열린 단계가 있으면 지금 연다
+  const cur = state.unlocked[sub]; opened = tryUnlock(sub, cur, lessonsOf(sub, cur).length) || opened;
   const S = subjects[sub], open = state.unlocked[sub];
   root.classList.add(sub);
   root.innerHTML = `<header>${NAV(false)}<h2>${S.name}</h2><button class="round boardbtn" aria-label="${S.name} 판 보기">${{ hangul: '가', english: 'Aa', math: '100' }[sub]}</button></header>

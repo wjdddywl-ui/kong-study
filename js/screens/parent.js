@@ -2,7 +2,7 @@
 import { between } from '../util.js';
 import { say, voices, K } from '../speech.js';
 import { voiceReady } from '../voice.js';
-import { state, save, reset, stat, passed, partOf, SUBJECTS, WINDOW } from '../store.js';
+import { state, save, reset, stat, passed, partOf, openNext, SUBJECTS, WINDOW, NEED, STAGES } from '../store.js';
 import { subjects, lessonsOf } from '../subjects/index.js';
 import { FORMS, formOf } from '../character.js';
 
@@ -28,12 +28,13 @@ export function parent(root, _, go) {
       return `<tr class="${open ? '' : 'dim'}"><th>${n}</th><td>${subjects[s].stages[n - 1].title}</td><td>${text}${open && passed(s, n) ? ' ✅' : ''}</td><td>배우기 ${Math.min(partOf(s, n), lessonsOf(s, n).length)}/${lessonsOf(s, n).length}</td></tr>`;
     };
     root.innerHTML = `<div class="panel"><div class="phead"><h2>부모 메뉴</h2><button class="plain back">닫기</button></div>
-      <section><h3>진도</h3><p class="hint">그 단계의 배우기를 모두 끝내고, 최근 ${WINDOW}문제의 정답률이 80%를 넘으면 다음 단계가 열려요. 처음 고른 답으로 계산하고, 따라 쓰기·따라 말하기는 빼요. 지금까지 모은 별 ${state.fed + state.basket}개, 캐릭터는 ‘${FORMS[formOf(state.fed)].name}’예요.</p>
-      <div class="tables">${SUBJECTS.map(s => `<table class="${s}"><caption>${subjects[s].name}</caption>${[1, 2, 3, 4, 5, 6].map(n => row(s, n)).join('')}</table>`).join('')}</div></section>
+      <section><h3>진도</h3><p class="hint">그 단계의 배우기를 모두 끝내고, 최근 ${WINDOW}문제 중 ${NEED}개를 맞히면 다음 단계가 열려요. 처음 고른 답으로 계산하고, 따라 쓰기·따라 말하기는 빼요. 지금까지 모은 별 ${state.fed + state.basket}개, 캐릭터는 ‘${FORMS[formOf(state.fed)].name}’예요.</p>
+      <div class="tables">${SUBJECTS.map(s => `<table class="${s}"><caption>${subjects[s].name}</caption>${[1, 2, 3, 4, 5, 6].map(n => row(s, n)).join('')}${state.unlocked[s] < STAGES ? `<tr><td colspan="4"><button class="plain open1" data-s="${s}">${state.unlocked[s] + 1}단계 바로 열기</button></td></tr>` : ''}</table>`).join('')}</div></section>
       <section><h3>목소리</h3><div class="pickvoice">${[['ko-KR', '한국어'], ['en-US', '영어']].map(([l, n]) => `<label>${n} <select data-l="${l}"></select></label>`).join('')}</div><div class="speed"><span>느리게</span><input type="range" min="0.5" max="1.2" step="0.05" value="${state.rate}" aria-label="음성 속도"><span>빠르게</span><button class="plain try">들어 보기</button></div><p class="hint voice"></p></section>
       <section><h3>설치와 오프라인</h3><p class="hint off">확인하고 있어요…</p><button class="plain update" hidden>새 버전 적용하기</button></section>
       <section><h3>기록 지우기</h3><p class="hint">진도, 별, 별하의 성장이 모두 처음으로 돌아가요. 되돌릴 수 없어요.</p><div class="erase"><button class="plain danger ask">기록 지우기</button></div></section></div>`;
     root.querySelector('.back').onclick = () => go('home');
+    root.querySelectorAll('.open1').forEach(b => b.onclick = () => { openNext(b.dataset.s); menu(); });
     const range = root.querySelector('input');
     range.oninput = () => { state.rate = +range.value; save(); };
     root.querySelector('.try').onclick = () => say([K('안녕! 나는 별하야.'), '기역은 이렇게 생겼어.', { en: 'A' }, { en: 'I like apples.' }]);

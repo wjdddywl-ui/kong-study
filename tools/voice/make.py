@@ -62,8 +62,28 @@ def trim(x, sr):
     x[:k] *= np.linspace(0, 1, k); x[-k * 2:] *= np.linspace(1, 0, k * 2)
     e = np.sqrt(np.convolve(x ** 2, np.ones(n) / n, 'same')); loud = np.sqrt((x[e > e.max() * .2] ** 2).mean())
     return x * min(.13 / loud, .95 / np.abs(x).max())
+def tighten(x, sr):
+    """소리 사이의 긴 쉼을 0.04초로 줄인다"""
+    n = sr // 100; e = np.array([np.sqrt((x[i:i + n] ** 2).mean()) for i in range(0, len(x), n)]); q = e < e.max() * .03; out = []; run = 0
+    for i, s in enumerate(q):
+        run = run + 1 if s else 0
+        if run <= 4: out.append(x[i * n:(i + 1) * n])
+    return np.concatenate(out)
+def make_name(text):
+    """'키읔'처럼 짧은 이름은 '키, 윽'으로 천천히 읽힌 다음 이어 붙인다"""
+    full = LET[text][0]; want, best = phon(full), None
+    for i in range(24):
+        g = so.GenerationConfig(); g.sid, g.speed, g.num_steps, g.extra = VOICE, (.65, .75, .85)[i % 3], 12, {'lang': 'ko'}
+        a = tts.generate(f'{full[0]}, {full[1]}' + ('.', '!')[i // 3 % 2], g); sr = a.sample_rate; x = trim(np.array(a.samples, np.float32), sr)
+        if x is None: continue
+        x = tighten(x, sr); h = hear(x, sr, 'ko'); d = dist(want, phon(h))
+        if best is None or d < best[0]: best = (d, h, x, sr)
+        if d == 0: break
+    return best
 def make(key):
-    lang, text = key.split('|', 1); say = spoken(text) if lang == 'ko' else (text if re.search(r'[.!?]$', text) else text + '.')
+    lang, text = key.split('|', 1)
+    if text in LET: return make_name(text)
+    say = spoken(text) if lang == 'ko' else (text if re.search(r'[.!?]$', text) else text + '.')
     want = phon(say); best = None; tries = [say, say, say.rstrip('.') + '!', say.rstrip('.,'), say]
     if text in SPELL and lang == 'en': tries += [SPELL[text]] * 3
     if text in LET: tries += [text + '.', say, say]

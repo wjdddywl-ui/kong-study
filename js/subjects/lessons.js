@@ -1,12 +1,13 @@
 // 배우기: 퀴즈를 풀기 전에 보고 듣는 그림 이야기.
 // lessons[과목][단계-1] = 묶음들, 묶음 = {icon, slides}, 장면 = {art, say}
 // tap은 누를 때만 나는 소리(설명에는 안 나옴). maker가 있으면 글자를 직접 만들어 보는 장면.
+// 말 속의 | 는 소리 파일을 나누는 마디(js/voice.js)
 // say의 k와 그림의 data-k가 같으면 말하는 동안 그 그림이 반짝이고, 누르면 그 말만 다시 들려준다.
 import { emo, josa, sino, range, compose, decompose, HOURS } from '../util.js';
 import { H1, H2, CONS, VOWS, WORDS3, WORDS4, WORDS6, byLetter } from './hangul.js';
 import { E1, E2, PHON, LETTER_WORD, VOCAB, CATS, TALK } from './english.js';
 import { SHAPES, SHAPE_INFO } from './math.js';
-import { num, eq, things, frames, blocks, bond, clock, coin, shape, board } from '../visuals.js';
+import { num, eq, things, frames, blocks, bond, clock, coin, shape, tapBoard } from '../visuals.js';
 
 const ko = (t, k) => ({ ko: t, k }), en = (t, k) => ({ en: t, k });
 /** 눌렀을 때만 나는 소리 */
@@ -21,7 +22,7 @@ const COUNT = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', 
 
 // ================= 한글 =================
 const letters = g => S(cards(g.map(c => { const [, , w, e] = byLetter[c]; return card(c, K(c), e ? `${emo(e)} ${w}` : ''); })),
-  g.map(c => { const [, n, w] = byLetter[c]; return ko(!w ? `${n}.` : CONS.some(l => l[0] === c) ? `${n}. ${w} 할 때, ${n}.` : `${n}. ${w}.`, c); }));
+  g.map(c => { const [, n, w] = byLetter[c]; return ko(!w ? `${n}.` : CONS.some(l => l[0] === c) ? `${n}.|${w} 할 때,|${n}.` : `${n}. ${w}.`, c); }));
 const grow = pairs => S(pairs.map(([a, b]) => row(card(a, K(a)), arrow, card(b, K(b)))).join(''),
   pairs.flatMap(([a, b]) => [ko(`${byLetter[a][1]}에 줄을 더하면`, a), ko(`${byLetter[b][1]}!`, b), tap(`${byLetter[a][1]}.`, a), tap(`${byLetter[b][1]}.`, b)]));
 const make = (c, v) => row(card('a', K(c), '자음'), plus, card('b', K(v), '모음'), equals, card('c', K(compose(c, v)), '', 'star'));
@@ -159,7 +160,7 @@ const math = [
     S(row(numCard('a', 20), plus, numCard('b', 7), equals, numCard('c', 27)), ko('막대 두 개는 이십.', 'a'), ko('조각 일곱 개는 칠.', 'b'), ko('합치면 이십칠!', 'c')),
     S(cards([numCard('a', 27), numCard('b', 72)]), ko('앞의 수는 막대, 뒤의 수는 조각이야. 그래서 이 둘은 서로 달라.'), ko('이십칠.', 'a'), ko('칠십이.', 'b')),
   ] }, { icon: '▦', slides: [
-    S(board(1, 10), ko('일부터 백까지, 수가 모두 사는 숫자판이야.'), ko('옆으로 한 칸 가면 하나 커지고, 아래로 한 칸 가면 십이 커져.')),
+    { ...S(tapBoard(), ko('일부터 백까지, 수가 모두 사는 숫자판이야.'), ko('옆으로 한 칸 가면 하나 커지고, 아래로 한 칸 가면 십이 커져.'), ko('궁금한 숫자를 눌러 봐!'), range(1, 100).map(n => tap(`${sino(n)}.`, n))), need: 10 },
     S(`<span class="seq"><b data-k="a">34</b><i>→</i><b data-k="b">35</b><i>→</i><b data-k="c">36</b></span>`, ko('옆으로 가 보자.'), ko('삼십사.', 'a'), ko('삼십오.', 'b'), ko('삼십육.', 'c')),
   ] }, { icon: '+10', slides: [
     S(`<span class="seq">${[10, 20, 30, 40, 50].map(n => `<b data-k="${n}">${n}</b>`).join('<i>→</i>')}</span>`, ko('십씩 폴짝폴짝 뛰어 보자.'), [10, 20, 30, 40, 50].map(n => ko(sino(n) + '.', n))),

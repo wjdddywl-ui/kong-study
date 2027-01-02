@@ -73,14 +73,14 @@ test('조사와 수 읽기', () => {
   assert.equal(josa('곰', '이/가'), '곰이'); assert.equal(josa('사자', '이/가'), '사자가');
   assert.deepEqual([1, 10, 27, 100, 140].map(sino), ['일', '십', '이십칠', '백', '백사십']);
 });
-test('정답률 80%를 넘어야 다음 단계가 열린다', () => {
+test('최근 10문제 중 8개를 맞히면 다음 단계가 열린다', () => {
   store.reset();
-  for (let i = 0; i < 10; i++) store.record('math', 1, i >= 2);
-  assert.equal(store.tryUnlock('math', 1), 0);          // 정확히 80%는 아직
+  for (let i = 0; i < 10; i++) store.record('math', 1, i >= 3);
+  assert.equal(store.tryUnlock('math', 1), 0);          // 7개는 아직
   store.record('math', 1, true);
   assert.equal(store.tryUnlock('math', 1, 3), 0);       // 배우기를 다 끝내지 않음
   for (let p = 0; p < 3; p++) store.finishPart('math', 1, p);
-  assert.equal(store.tryUnlock('math', 1, 3), 2);       // 90%
+  assert.equal(store.tryUnlock('math', 1, 3), 2);       // 8개
   for (let i = 0; i < 10; i++) store.record('math', 1, false);
   assert.equal(store.state.unlocked.math, 2);           // 다시 닫히지 않음
 });

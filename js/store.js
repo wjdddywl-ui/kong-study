@@ -4,7 +4,7 @@ const KEY = 'kong-study:v1';
 export const SUBJECTS = ['hangul', 'english', 'math'];
 export const STAGES = 6;
 export const WINDOW = 10;        // 최근 몇 문제로 정답률을 계산할지
-export const PASS_RATE = 0.8;    // 이 값을 '넘으면' 다음 단계가 열린다
+export const NEED = 8;           // 그중 몇 개를 첫 번에 맞히면 다음 단계가 열리는지 (80%)
 
 const fresh = () => ({
   unlocked: { hangul: 1, english: 1, math: 1 },
@@ -58,15 +58,16 @@ export function record(sub, n, ok) {
   t.total++; if (ok) t.correct++;
   save();
 }
-export function passed(sub, n) {
-  const r = stat(sub, n).recent;
-  return r.length >= WINDOW && r.reduce((a, b) => a + b, 0) / r.length > PASS_RATE;
-}
+/** 최근 문제 중 첫 번에 맞힌 수 */
+export const hits = (sub, n) => stat(sub, n).recent.reduce((a, b) => a + b, 0);
+export const passed = (sub, n) => hits(sub, n) >= NEED;
 /** 조건이 되면 다음 단계를 열고 그 번호를 돌려준다. 한번 열린 단계는 닫히지 않는다. */
 export const partOf = (sub, n) => state.parts[`${sub}-${n}`] || 0;
 export function finishPart(sub, n, part) {
   if (part != null && part === partOf(sub, n)) { state.parts[`${sub}-${n}`] = part + 1; save(); }
 }
+/** 부모 메뉴에서 바로 열기 */
+export function openNext(sub) { if (state.unlocked[sub] < STAGES) { state.unlocked[sub]++; save(); } }
 /** total: 그 단계의 배우기 묶음 수. 모두 배워야 다음 단계가 열린다. */
 export function tryUnlock(sub, n, total = 0) {
   if (partOf(sub, n) >= total && n === state.unlocked[sub] && n < STAGES && passed(sub, n)) { state.unlocked[sub] = n + 1; save(); return n + 1; }
