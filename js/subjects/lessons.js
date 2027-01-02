@@ -118,10 +118,11 @@ const hangul = [hangul1, hangul2,
 
 // ================= 영어 =================
 const abc = g => ({ ...S(cards(g.map(c => card(c, E(c + c.toLowerCase()), `${emo(LETTER_WORD[c].e)} ${LETTER_WORD[c].w}`))), g.flatMap(c => [en(c, c), en(LETTER_WORD[c].w, c)])), lead: '새로운 알파벳 친구들이야. 눌러서 들어 봐.' });
-const bigSmall = (list, lead) => ({ ...S(cards(list.map(c => card(c, `<span class="pair">${E(c)}${E(c.toLowerCase(), 'low')}</span>`))), list.map(c => en(c, c))), lead });
+const pairOf = c => `<span class="pair">${E(c)}${E(c.toLowerCase(), 'low')}</span>`;
+const bigSmall = (list, lead) => ({ ...S(cards(list.map(c => card(c, pairOf(c)))), list.map(c => en(c, c))), lead });
 const english1 = [
-  [S(`<div class="lcards many abc">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => card(c, E(c))).join('')}</div>`, ko('영어 글자는 알파벳이라고 해. 모두 스물여섯 개야!'), ko('눌러서 이름을 들어 봐.'), [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => ({ en: c, k: c, quiet: true }))),
-    bigSmall(['A', 'B', 'D'], '알파벳은 큰 글자와 작은 글자가 짝꿍이야. 모양은 달라도 이름은 같아.')],
+  [S(`<div class="lcards many abc">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => card(c, pairOf(c))).join('')}</div>`, ko('영어 글자는 알파벳이라고 해. 모두 스물여섯 개야!'), ko('알파벳은 큰 글자와 작은 글자가 짝꿍이야. 모양은 달라도 이름은 같아.'), ko('눌러서 이름을 들어 봐.'), [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => ({ en: c, k: c, quiet: true }))),
+    bigSmall(['A', 'B', 'D'], '큰 글자와 작은 글자 짝꿍을 보자.')],
   [bigSmall(['F', 'G', 'H'], '큰 글자와 작은 글자 짝꿍을 보자.')],
   [bigSmall(['K', 'O', 'L'], '모양이 거의 같은 짝꿍도 있고, 다른 짝꿍도 있어.')],
   [bigSmall(['P', 'S', 'R'], '어떤 짝꿍이 닮았는지 볼까?')],
